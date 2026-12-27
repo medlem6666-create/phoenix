@@ -466,7 +466,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
     <p class="hint" id="waitLine" hidden></p>
     <div id="devs"></div>
     <p class="hint">Đèn chưa chọn vai trò sẽ không nhận lệnh nào, để tránh gửi nhầm lệnh sang bi cầu.</p>
-    <p class="hint">Phiên bản app: <b>27.12-s</b></p>
+    <p class="hint">Phiên bản app: <b>27.12-t</b></p>
   </div>
   <div class="card">
     <div class="hd"><div><h2>Khoá đèn hậu</h2><p>Khi bật: đèn hậu luôn đỏ, luôn sáng (tối thiểu 20%), không chạy hiệu ứng nhiều màu. Nên để bật khi đi đường.</p></div><button class="sw" id="rearLock" aria-label="Khoá đèn hậu"></button></div>
@@ -541,7 +541,7 @@ const P = {
   "XROCKER":{label:"Kiểu 7B thứ 2 (XROCKER)",w:"ffe1",on:[0x7b,0xff,4,1,0xff,0xff,0xff,0xff,0xbf],off:[0x7b,0xff,4,0,0xff,0xff,0xff,0xff,0xbf],color:[0x7b,0xff,5,3,"r","g","b",0xff,0xbf],bri:[0x7b,4,1,"i",0xff,0xff,0xff,0xff,0xbf],fx:[0x7b,0xff,3,"v",3,0xff,0xff,0xff,0xbf],spd:[0x7b,0xff,2,"v",0xff,0xff,0xff,0xff,0xbf],spdMax:100}
 };
 const DETECT=[["LEDCAR-02","LEDCAR-02"],["LEDDMX-02","LEDCAR-02"],["LEDDMX-04","LEDCAR-02"],["LEDCAR-01","LEDCAR-01"],["LEDCAR-00","LEDBLE-FF"],["LEDCAR","LEDCAR-02"],["LEDDMX","LEDDMX"],["LEDLIKE","LEDLIKE"],["LEDBLE-02","LEDBLE-00"],["LEDBLE-","LEDBLE-FF"],["LEDBLE","LEDBLE-00"],["ELK-BLEDOB","ELK-DOB"],["ELK-BLEDDM","ELK-DDM"],["ELK-BLEDOM","ELK-A"],["ELK-BLE","ELK-BLE"],["MELK-OA21","MELK-OA21"],["MELK","MELK"],["LED-","LED-"],["JACKYLED","LED-"],["XROCKER","XROCKER"],["ELK","ELK-A"]];
-const APP_VER="27.12-s";
+const APP_VER="27.12-t";
 const OPT_SERVICES=[0xfff0,0xffe0,0xffd0,0xffd5,0xffe5,0xff00,0xae00,0xae30,0xffb0,0xffa0,0xff10,0xfee7]
   .map(n=>"0000"+n.toString(16).padStart(4,"0")+"-0000-1000-8000-00805f9b34fb"); // dạng chữ đầy đủ: Bluefy không đọc được dạng số
 const NAME_PREFIX=["LEDBLE","ELK","MELK","LED","BLE","JACKYLED","XROCKER","Triones","QHM","BJ_LED","SP"];
@@ -853,10 +853,14 @@ $$("#zone button").forEach(b=>b.onclick=()=>{$$("#zone button").forEach(x=>x.cla
 const TURN={active:false,sides:[],keys:[],rear:store.get("rearTurn",true),anchor:0,timer:null,phaseOn:null,taps:[],saved:null,
   get period(){return+$("#per").value;},get duty(){return+$("#duty").value/100;},get lat(){return+$("#lat").value;},
   sideState(s,now){if(!this.active||!this.keys.includes(s))return null;let t=(now-this.anchor)%this.period;if(t<0)t+=this.period;const on=this.period*this.duty;return{on:t<on,prog:Math.min(1,t/(on*.6))};},
-  devs(){return devsFor(this.keys);},
+  // rẽ 1 bên: bỏ qua bộ dùng chung cho cả 2 bên (chưa tách cổng), vì nó chỉ nháy được cả 2 bên = tín hiệu cảnh báo, sai với rẽ
+  devs(){const one=this.sides.length===1;return devsFor(this.keys).filter(d=>!(one&&covers(d).length===2&&!d.split));},
   start(sides){
     const w=$("#turnWarn");
-    if(sides.length===1&&devices.length&&devsFor(sides[0]).length&&devsFor(sides[0]).every(d=>covers(d).length===2&&!d.split)){w.hidden=false;w.textContent="Bạn chỉ có 1 bộ điều khiển cho cả hai bên, nên khi rẽ cả hai dải demi sẽ cùng nháy. Muốn nháy riêng từng bên thì cần 2 bộ điều khiển.";}
+    if(sides.length===1&&devices.length&&devsFor(sides[0]).length&&devsFor(sides[0]).every(d=>covers(d).length===2&&!d.split)){w.hidden=false;
+      w.innerHTML="Demi đang dùng <b>một bộ điều khiển chung cho cả hai bên</b>, nên app không nháy riêng một bên được (nháy cả hai bên sẽ thành tín hiệu cảnh báo, sai khi rẽ). Khi đi đường hãy dùng xi nhan zin: demi tự nháy theo. Muốn app nháy riêng từng bên: vào Thiết lập, bấm <b>Thử tách trái / phải</b> ở thẻ demi.";
+      const left=devsFor(this.rear?[...sides,...sides.map(k=>"B"+k)]:sides).filter(d=>!(covers(d).length===2&&!d.split));
+      if(!left.length){if(this.active)this.stop();toast("Demi dùng chung 1 bộ cho 2 bên: không nháy riêng 1 bên được");return;}}
     else if(!devices.length){w.hidden=false;w.textContent="Chưa kết nối đèn. Đang chạy xem trước trên hình. Vào mục Kết nối để nối với đèn thật.";}
     else w.hidden=true;
     SHOW.cancel();if(MUSIC.on)MUSIC.stop();
