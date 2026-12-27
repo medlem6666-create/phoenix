@@ -99,6 +99,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .nobt{background:#2a1708;border:1px solid #6b3b12;border-radius:var(--r2);padding:12px 14px;margin:0 0 var(--gap);font-size:13.5px}
 .nobt b{color:var(--amber)}
 </style>
+<button id="updBar" hidden>Có bản mới <b></b> – bấm để cập nhật</button>
 <header>
   <div class="brand">
     <div><small>PHOENIX GARAGE</small><b>LED Control</b></div>
@@ -403,6 +404,8 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .rl{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--s3);color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
 .roles.sub .rl{min-height:36px;font-size:13px;font-weight:500}
 .rl.on{background:linear-gradient(135deg,var(--fire),var(--amber));color:#1a0d05;border-color:transparent}
+#updBar{position:sticky;top:0;z-index:50;display:block;width:100%;border:0;padding:12px 16px;background:linear-gradient(90deg,var(--fire),var(--amber));color:#1a0d05;font:inherit;font-weight:700;font-size:14px;cursor:pointer}
+#updBar[hidden]{display:none}
 .lnk{background:none;border:0;color:var(--mute);text-decoration:underline;font:inherit;font-size:12.5px;padding:10px 2px 0;cursor:pointer}
 .dev label{display:block;font-size:12.5px;color:var(--mute);font-weight:600;margin:10px 2px 6px}
 .log{font:12px/1.45 ui-monospace,Menlo,monospace;background:#070605;border:1px solid var(--line);border-radius:12px;padding:10px;max-height:220px;overflow:auto;white-space:pre-wrap;color:#c8b8a6;margin-top:10px}
@@ -412,15 +415,16 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
   <div class="card">
     <div class="hd"><div><h2>Kết nối đèn</h2></div></div>
     <ol class="steps">
-      <li><span>Tắt hẳn app LED LAMP. Bật khoá xe để đèn có điện.</span></li>
-      <li><span>Bấm <b>Tìm đèn</b>: danh sách chỉ hiện bộ điều khiển đèn LED. Chọn một mục để kết nối.</span></li>
+      <li><span>Bật khoá xe. <b>Tắt hẳn app LED LAMP và LED LIKE</b> (vuốt lên khỏi đa nhiệm): mỗi đèn chỉ cho <b>một app</b> kết nối cùng lúc.</span></li>
+      <li><span>Bấm <b>Tìm đèn</b>: danh sách chỉ hiện đèn LED <b>đang có điện và chưa bị app khác giữ</b>. Chọn một mục. Có nhiều đèn thì bấm Tìm đèn lần lượt cho từng đèn.</span></li>
       <li><span>Bấm <b>Demi trước</b>, <b>Đèn hậu</b> hoặc <b>Bi cầu</b>. Demi và đèn hậu sẽ tự nháy 3 lần để xác nhận.</span></li>
     </ol>
     <button class="btn fire wide" id="scanBtn">Tìm đèn</button>
     <button class="btn ghost wide" id="scanAll" style="margin-top:8px">Không thấy đèn? Hiện tất cả thiết bị</button>
+    <p class="hint" id="waitLine" hidden></p>
     <div id="devs"></div>
     <p class="hint">Đèn chưa chọn vai trò sẽ không nhận lệnh nào, để tránh gửi nhầm lệnh sang bi cầu.</p>
-    <p class="hint">Phiên bản app: <b>27.12-e</b></p>
+    <p class="hint">Phiên bản app: <b>27.12-g</b></p>
   </div>
   <div class="card">
     <div class="hd"><div><h2>Khoá đèn hậu</h2><p>Khi bật: đèn hậu luôn đỏ, luôn sáng (tối thiểu 20%), không chạy hiệu ứng nhiều màu. Nên để bật khi đi đường.</p></div><button class="sw" id="rearLock" aria-label="Khoá đèn hậu"></button></div>
@@ -487,14 +491,16 @@ const P = {
   "XROCKER":{label:"Kiểu 7B thứ 2 (XROCKER)",w:"ffe1",on:[0x7b,0xff,4,1,0xff,0xff,0xff,0xff,0xbf],off:[0x7b,0xff,4,0,0xff,0xff,0xff,0xff,0xbf],color:[0x7b,0xff,5,3,"r","g","b",0xff,0xbf],bri:[0x7b,4,1,"i",0xff,0xff,0xff,0xff,0xbf],fx:[0x7b,0xff,3,"v",3,0xff,0xff,0xff,0xbf],spd:[0x7b,0xff,2,"v",0xff,0xff,0xff,0xff,0xbf],spdMax:100}
 };
 const DETECT=[["LEDCAR","LEDCAR"],["LEDDMX","LEDCAR"],["LEDPHO","LEDCAR"],["LEDBLE-02","LEDBLE-00"],["LEDBLE-","LEDBLE-FF"],["LEDBLE","LEDBLE-00"],["ELK-BLEDOB","ELK-DOB"],["ELK-BLEDDM","ELK-DDM"],["ELK-BLEDOM","ELK-A"],["ELK-BLE","ELK-BLE"],["MELK-OA21","MELK-OA21"],["MELK","MELK"],["LED-","LED-"],["JACKYLED","LED-"],["XROCKER","XROCKER"],["ELK","ELK-A"]];
-const APP_VER="27.12-e";
+const APP_VER="27.12-g";
 const OPT_SERVICES=[0xfff0,0xffe0,0xffd0,0xffd5,0xffe5,0xff00,0xae00,0xae30,0xffb0,0xffa0,0xff10,0xfee7]
   .map(n=>"0000"+n.toString(16).padStart(4,"0")+"-0000-1000-8000-00805f9b34fb"); // dạng chữ đầy đủ: Bluefy không đọc được dạng số
 const NAME_PREFIX=["LEDBLE","ELK","MELK","LED","BLE","JACKYLED","XROCKER","Triones","QHM","BJ_LED","SP"];
 const OPT_NUM=[0xfff0,0xffe0,0xffd0,0xffd5,0xffe5,0xff00];
+const LED_NAMES=["LED","ELK","MELK","JACKYLED","XROCKER","Triones","QHM","BJ_LED","Dream","KS03"]; // chỉ thiết bị có tên đèn LED
 const LED_FILTERS=[...OPT_SERVICES.slice(0,6).map(u=>({services:[u]})),...NAME_PREFIX.map(p=>({namePrefix:p}))];
 async function pickDevice(onlyLed){ // onlyLed: chỉ hiện bộ điều khiển đèn; ngược lại hiện tất cả
   const tries=onlyLed?[
+    ["đèn LED đang bật (theo tên)",{filters:LED_NAMES.map(p=>({namePrefix:p})),optionalServices:OPT_SERVICES}],
     ["chỉ đèn LED",{filters:LED_FILTERS,optionalServices:OPT_SERVICES}],
     ["chỉ đèn LED (mã số)",{filters:[...OPT_NUM.map(n=>({services:[n]})),...NAME_PREFIX.map(p=>({namePrefix:p}))],optionalServices:OPT_NUM}]
   ]:[
@@ -967,7 +973,7 @@ function wizSend(d){d.char=d.chars?.length?pickChar(d):d.char;d.push("pwr",Uint8
 function setProfile(d,k,manual){d.profile=k;d.manual=manual;if(d.chars?.length)d.char=pickChar(d);saveDevPrefs();}
 function renderDevs(){
   $("#devs").innerHTML=devices.length?devices.map(d=>{
-    const st=d.virtual?["ok","Đèn ảo"]:d.char?["ok","● Đã kết nối"]:d.lost?["bad","Không tìm thấy đèn – bật khoá xe rồi bấm Thử lại"]:["","Đang kết nối…"];
+    const st=d.virtual?["ok","Đèn ảo"]:d.char?["ok","● Đã kết nối"]:d.lost?["bad","Không kết nối được. Bật khoá xe, tắt hẳn app LED LAMP / LED LIKE rồi bấm Thử lại"]:d.tries?["",`Đèn chưa trả lời, đang thử lại lần ${d.tries}/${MAX_TRY}…`]:["","Đang kết nối…"];
     const wz=d.wiz!=null?`<div class="wiz"><div class="wq">Thử loại ${d.wiz+1}/${WIZ.length}: <b>${esc(P[WIZ[d.wiz]].label)}</b><br>Đèn có chuyển sang màu <b>${covers(d).some(isRear)?"đỏ":"xanh lá"}</b> không?</div>
       <div class="row2"><button class="btn sm fire" data-wy>Có, dùng loại này</button><button class="btn sm ghost" data-wn>Chưa, thử loại khác</button></div><button class="lnk" data-wc>Dừng dò</button></div>`:"";
     return `<div class="dev${d.side?"":" need"}" data-id="${d.id}">
@@ -996,7 +1002,7 @@ function renderDevs(){
     el.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>setSide((roleGrp(d.side)==="B"?"B":"")+b.dataset.s));
     pf.onchange=()=>{setProfile(d,pf.value,true);renderDevs();toast("Đã đổi loại. Bấm Nháy thử để kiểm tra");};
     q("[data-x]").onclick=()=>disconnect(d);
-    const re=q("[data-re]");if(re)re.onclick=()=>{d.lost=false;renderDevs();reconnect(d);};
+    const re=q("[data-re]");if(re)re.onclick=()=>{d.lost=false;d.tries=0;renderDevs();reconnect(d).then(ok=>{if(!ok)retry(d,1);});};
     q("[data-forget]").onclick=()=>{const m=store.get("devprefs2",{});delete m[devKey(d)];store.set("devprefs2",m);try{d.bt?.forget?.();}catch(e){}disconnect(d);toast("Đã quên "+d.name);};
     const wb=q("[data-wiz]");if(wb)wb.onclick=()=>{d.wizPrev=d.profile;d.wiz=0;setProfile(d,WIZ[0],false);wizSend(d);renderDevs();};
     const wy=q("[data-wy]");if(wy){wy.onclick=()=>{d.wiz=null;setProfile(d,d.profile,true);pushState(d,["pwr","look","bri"]);renderDevs();toast("Đã lưu loại "+d.P.label);};
@@ -1021,16 +1027,35 @@ async function connect(onlyLed=true){
   await addBt(bt);
 }
 async function addBt(bt){
-  const old=devices.find(x=>x.bt&&(x.bt===bt||x.bt.id===bt.id));if(old){if(!old.char)reconnect(old);else toast(old.name+" đã kết nối rồi");return;}
+  const old=devices.find(x=>x.bt&&(x.bt===bt||x.bt.id===bt.id));if(old){if(!old.char){old.lost=false;old.tries=0;renderDevs();reconnect(old).then(ok=>{if(!ok)retry(old,1);});}else toast(old.name+" đã kết nối rồi");return;}
   const d=new Dev(bt.name||"Đèn không tên",false);d.bt=bt;applyDevPrefs(d);devices.push(d);renderDevs();
-  bt.addEventListener("gattserverdisconnected",()=>{log(d.name+" mất kết nối");d.char=null;d.queue.length=0;renderDevs();retry(d,1);});
-  await reconnect(d);
+  bt.addEventListener("gattserverdisconnected",()=>{log(d.name+" mất kết nối");d.char=null;d.queue.length=0;if(!d.tries)renderDevs();retry(d,1);});
+  if(!(await reconnect(d)))retry(d,1);
 }
 async function autoReconnect(){ // trình duyệt nào cho phép thì tự nối lại đèn đã dùng trước đó
   if(!navigator.bluetooth?.getDevices)return;
-  try{const list=await navigator.bluetooth.getDevices();const m=store.get("devprefs2",{});for(const bt of list)if(m["id:"+bt.id]?.side&&!devices.some(d=>d.bt===bt))addBt(bt);}catch(e){}
+  try{const list=await navigator.bluetooth.getDevices();const m=store.get("devprefs2",{});for(const bt of list)if(m["id:"+bt.id]?.side)waitFor(bt);}catch(e){}
 }
-function retry(d,n){if(!devices.includes(d))return;if(n>5){d.lost=true;renderDevs();return;}setTimeout(async()=>{if(!devices.includes(d)||d.char)return;if(!(await reconnect(d,true)))retry(d,n+1);},n*2000);}
+const MAX_TRY=4;
+/* Đèn đã nhớ nhưng chưa sẵn sàng: không hiện thẻ, âm thầm thử lại mỗi 5 giây; kết nối được mới hiện */
+const waiting=new Map();
+function updWait(){const el=$("#waitLine");if(!el)return;const ns=[...waiting.values()].map(w=>w.bt.name||"Đèn không tên");
+  el.hidden=!ns.length;el.innerHTML=ns.length?`Đang chờ <b>${ns.map(esc).join(", ")}</b> có điện để tự kết nối… <button class="lnk" id="waitX">Bỏ chờ</button>`:"";
+  const x=$("#waitX");if(x)x.onclick=()=>{waiting.forEach(w=>clearTimeout(w.t));waiting.clear();updWait();};}
+function waitFor(bt){if(!bt||waiting.has(bt.id)||devices.some(x=>x.bt&&x.bt.id===bt.id))return;
+  const w={bt,t:0};waiting.set(bt.id,w);updWait();
+  const tick=async()=>{if(waiting.get(bt.id)!==w)return;
+    if(document.hidden){w.t=setTimeout(tick,5000);return;}
+    try{await withTimeout(bt.gatt.connect(),8000);if(waiting.get(bt.id)!==w)return;waiting.delete(bt.id);updWait();log(bt.name+" đã có điện, kết nối…");addBt(bt);return;}
+    catch(e){try{bt.gatt.connected&&bt.gatt.disconnect();}catch(_){}}
+    w.t=setTimeout(tick,5000);};
+  tick();}
+function retry(d,n){if(!devices.includes(d)||d.char)return;if(n===1&&d.retrying)return;
+  if(n>MAX_TRY){d.retrying=false;d.tries=0;const i=devices.indexOf(d);if(i>=0)devices.splice(i,1);renderDevs();
+    toast(d.name+" chưa sẵn sàng. App sẽ tự kết nối khi đèn có điện");waitFor(d.bt);return;}
+  d.retrying=true;d.tries=n;renderDevs();
+  setTimeout(async()=>{if(!devices.includes(d)||d.char){d.retrying=false;d.tries=0;return;}
+    if(await reconnect(d,true)){d.retrying=false;d.tries=0;renderDevs();}else retry(d,n+1);},n*1500);}
 const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error("hết thời gian chờ")),ms))]);
 function pickChar(d){const cs=d.chars||[],u=c=>c.uuid.slice(4,8);
   return cs.find(c=>u(c)===d.P.w)||cs.find(c=>u(c)==="fff3"||u(c)==="ffe1")||cs[0]||null;}
@@ -1038,13 +1063,13 @@ async function reconnect(d,quiet){
   try{log("Kết nối "+d.name+"…");const srv=await withTimeout(d.bt.gatt.connect(),10000);d.chars=[];
     for(const s of await srv.getPrimaryServices())for(const c of await s.getCharacteristics()){const u=c.uuid.slice(4,8);
       if(c.properties.write||c.properties.writeWithoutResponse)d.chars.push(c);}
-    d.char=pickChar(d);if(!d.char)throw new Error("không tìm thấy kênh gửi lệnh");d.lost=false;
+    d.char=pickChar(d);if(!d.char)throw new Error("không tìm thấy kênh gửi lệnh (dịch vụ thấy được: "+(await srv.getPrimaryServices().catch(()=>[])).map(x=>x.uuid.slice(4,8)).join(",")+")");d.lost=false;
     log(`${d.name}: kênh ${d.char.uuid.slice(4,8)} · ${d.P.label}`);
     if(d.P.hs)d.P.hs.forEach(h=>d.push("hs"+h.join(),Uint8Array.from(h)));
     d.queue.length=0;renderDevs();saveDevPrefs();toast("Đã kết nối "+d.name);if(d.side)onDeviceReady();return true;
-  }catch(e){log("Lỗi kết nối "+d.name+": "+e.message);if(!quiet)toast("Không kết nối được. Thử lại hoặc tắt mở lại khoá xe.");try{d.bt.gatt.connected&&d.bt.gatt.disconnect();}catch(_){}renderDevs();return false;}
+  }catch(e){log("Lỗi kết nối "+d.name+": "+e.message);if(!quiet)toast("Đèn chưa trả lời. Đang tự thử lại… Nhớ tắt hẳn app LED LAMP / LED LIKE");try{d.bt.gatt.connected&&d.bt.gatt.disconnect();}catch(_){}renderDevs();return false;}
 }
-function disconnect(d){const i=devices.indexOf(d);if(i>=0)devices.splice(i,1);try{d.bt?.gatt?.connected&&d.bt.gatt.disconnect();}catch(e){}renderDevs();}
+function disconnect(d){if(d.bt&&waiting.has(d.bt.id)){clearTimeout(waiting.get(d.bt.id).t);waiting.delete(d.bt.id);updWait();}const i=devices.indexOf(d);if(i>=0)devices.splice(i,1);try{d.bt?.gatt?.connected&&d.bt.gatt.disconnect();}catch(e){}renderDevs();}
 $("#scanBtn").onclick=()=>connect(true);
 $("#scanAll").onclick=()=>connect(false);
 $("#demoBtn").onclick=()=>{const n=devices.filter(d=>d.virtual).length;const d=new Dev(n===0?"Đèn ảo trái":n===1?"Đèn ảo phải":"Đèn ảo "+(n+1),true);d.side=n===0?"L":n===1?"R":"";d.profile="LEDBLE-FF";devices.push(d);renderDevs();toast("Đã thêm "+d.name);};
@@ -1077,7 +1102,12 @@ $$("#nav button").forEach(b=>b.onclick=()=>go(b.dataset.tab));
 /* ===== KHỞI ĐỘNG ===== */
 if(!navigator.bluetooth){const b=$("#noBt");b.hidden=false;
   b.innerHTML="<b>Trình duyệt này chưa kết nối được đèn.</b> Trên iPhone, hãy mở trang này bằng app <b>Bluefy</b> (miễn phí trên App Store), vì Safari không hỗ trợ Bluetooth. Trên Android, dùng <b>Chrome</b>. Trong lúc chờ, bạn vẫn bấm thử được với đèn ảo ở mục <b>Kết nối</b>.";}
-document.addEventListener("visibilitychange",()=>{if(document.hidden){if(TURN.active)TURN.stop();if(MUSIC.on)MUSIC.stop();SHOW.cancel();}});
+/* ===== BÁO CÓ BẢN MỚI ===== */
+async function checkUpdate(){if(!/^https?:/.test(location.protocol))return;
+  try{const t=await (await fetch(location.pathname+"?_="+Date.now(),{cache:"no-store"})).text(),m=t.match(/APP_VER="([^"]+)"/);
+    if(m&&m[1]!==APP_VER){const b=$("#updBar");b.querySelector("b").textContent=m[1];b.hidden=false;b.onclick=()=>location.replace(location.pathname+"?v="+encodeURIComponent(m[1]));}}catch(e){}}
+setTimeout(checkUpdate,1500);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkUpdate();if(document.hidden){if(TURN.active)TURN.stop();if(MUSIC.on)MUSIC.stop();SHOW.cancel();}});
 syncSideUI();renderScenes();renderDevs();requestAnimationFrame(render);autoReconnect();
 log("Sẵn sàng. Phiên bản "+APP_VER);
 }
