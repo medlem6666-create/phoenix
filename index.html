@@ -466,7 +466,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
     <p class="hint" id="waitLine" hidden></p>
     <div id="devs"></div>
     <p class="hint">Đèn chưa chọn vai trò sẽ không nhận lệnh nào, để tránh gửi nhầm lệnh sang bi cầu.</p>
-    <p class="hint">Phiên bản app: <b>27.12-q</b></p>
+    <p class="hint">Phiên bản app: <b>27.12-s</b></p>
   </div>
   <div class="card">
     <div class="hd"><div><h2>Khoá đèn hậu</h2><p>Khi bật: đèn hậu luôn đỏ, luôn sáng (tối thiểu 20%), không chạy hiệu ứng nhiều màu. Nên để bật khi đi đường.</p></div><button class="sw" id="rearLock" aria-label="Khoá đèn hậu"></button></div>
@@ -541,7 +541,7 @@ const P = {
   "XROCKER":{label:"Kiểu 7B thứ 2 (XROCKER)",w:"ffe1",on:[0x7b,0xff,4,1,0xff,0xff,0xff,0xff,0xbf],off:[0x7b,0xff,4,0,0xff,0xff,0xff,0xff,0xbf],color:[0x7b,0xff,5,3,"r","g","b",0xff,0xbf],bri:[0x7b,4,1,"i",0xff,0xff,0xff,0xff,0xbf],fx:[0x7b,0xff,3,"v",3,0xff,0xff,0xff,0xbf],spd:[0x7b,0xff,2,"v",0xff,0xff,0xff,0xff,0xbf],spdMax:100}
 };
 const DETECT=[["LEDCAR-02","LEDCAR-02"],["LEDDMX-02","LEDCAR-02"],["LEDDMX-04","LEDCAR-02"],["LEDCAR-01","LEDCAR-01"],["LEDCAR-00","LEDBLE-FF"],["LEDCAR","LEDCAR-02"],["LEDDMX","LEDDMX"],["LEDLIKE","LEDLIKE"],["LEDBLE-02","LEDBLE-00"],["LEDBLE-","LEDBLE-FF"],["LEDBLE","LEDBLE-00"],["ELK-BLEDOB","ELK-DOB"],["ELK-BLEDDM","ELK-DDM"],["ELK-BLEDOM","ELK-A"],["ELK-BLE","ELK-BLE"],["MELK-OA21","MELK-OA21"],["MELK","MELK"],["LED-","LED-"],["JACKYLED","LED-"],["XROCKER","XROCKER"],["ELK","ELK-A"]];
-const APP_VER="27.12-q";
+const APP_VER="27.12-s";
 const OPT_SERVICES=[0xfff0,0xffe0,0xffd0,0xffd5,0xffe5,0xff00,0xae00,0xae30,0xffb0,0xffa0,0xff10,0xfee7]
   .map(n=>"0000"+n.toString(16).padStart(4,"0")+"-0000-1000-8000-00805f9b34fb"); // dạng chữ đầy đủ: Bluefy không đọc được dạng số
 const NAME_PREFIX=["LEDBLE","ELK","MELK","LED","BLE","JACKYLED","XROCKER","Triones","QHM","BJ_LED","SP"];
@@ -608,6 +608,7 @@ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const hex2rgb=h=>{h=h.replace("#","");if(h.length===3)h=[...h].map(c=>c+c).join("");const n=parseInt(h,16);return[n>>16&255,n>>8&255,n&255];};
 const rgb2hex=a=>"#"+a.map(x=>Math.round(x).toString(16).padStart(2,"0")).join("");
 const u16=x=>{x=String(x??"").toLowerCase();return /^0000[0-9a-f]{4}-/.test(x)?x.slice(4,8):x.replace(/^0x/,"").slice(-4);}; // "0000ffe1-…" hoặc "ffe1" → "ffe1"
+const em=e=>e?.message||e?.name||(typeof e==="string"?e:"không rõ ("+JSON.stringify(e)+")"); // Bluefy đôi khi báo lỗi không kèm chữ
 const hex=a=>[...a].map(x=>x.toString(16).padStart(2,"0")).join(" ");
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const fill=(t,v)=>Uint8Array.from(t.map(x=>typeof x==="number"?x:clamp(Math.round(x==="j"?(v.i??0)*32/100:x==="k"?100-(v.i??0):x==="y"?((v.r??0)+(v.g??0)+(v.b??0))/7.65:(v[x]??0)),0,255)));
@@ -626,6 +627,9 @@ class Dev{
   constructor(name,virtual){this.id=++seq;this.name=name;this.virtual=virtual;this.side="";this.lastW=0;this.profile=detect(name);this.queue=[];this.busy=false;this.char=null;this.bt=null;this.chars=[];this.lost=false;this.manual=false;this.wiz=null;this.split=null;this.hlKey=null;this.ask=false;}
   get P(){return P[this.profile];}
   push(key,bytes,ch){if(!this.virtual&&!this.char)return; // mất kết nối: bỏ lệnh, không dồn lại gửi sau
+    if(bytes[0]===0x70){ // chốt chặn cuối cho bộ LEDLIKE (bi cầu trắng): dù gán nhầm vai trò cũng không tắt, không tối quá 20%
+      if((bytes[1]===1&&bytes[2]===0)||((bytes[1]===0xff||bytes[1]===4)&&bytes[2]<8)){log(`${this.name}: đã chặn lệnh có thể tắt bi cầu (${hex(bytes)})`);return;}
+      if(bytes[1]===2&&bytes[2]<20){bytes=Uint8Array.from(bytes);bytes[2]=20;}}
     if(this.split&&(bytes[0]===0x7b||bytes[0]===0x7e)){bytes=Uint8Array.from(bytes);bytes[7]=ch??0;} // bộ 2 cổng: byte 7 chọn cổng (0 = cả hai)
     const i=this.queue.findIndex(q=>q.key===key);if(i>=0)this.queue[i].bytes=bytes;else this.queue.push({key,bytes});this.pump();}
   async pump(){
@@ -637,8 +641,9 @@ class Dev{
       if(this.virtual)continue;
       if(!this.char){this.queue.length=0;break;}
       try{const c=this.char,resp=this.side==="HL"&&HLCMD[hlKeyOf(this)]?.resp&&c.properties.write&&c.writeValueWithResponse,wr=resp?c.writeValueWithResponse(bytes):c.properties.writeWithoutResponse&&c.writeValueWithoutResponse?c.writeValueWithoutResponse(bytes):c.writeValueWithResponse?c.writeValueWithResponse(bytes):c.writeValue(bytes);
-        await withTimeout(wr,1500);}
-      catch(e){log(`Lỗi gửi ${this.name}: ${e.message}`);}
+        await withTimeout(wr,1500);this.werr=0;}
+      catch(e){log(`Lỗi gửi ${this.name}: ${em(e)}`);this.werr=(this.werr||0)+1;
+        if(this.werr>=3&&!this._rc&&this.bt){this.werr=0;log(this.name+": ghi lỗi liên tục, nối lại kết nối");this.queue.length=0;try{this.bt.gatt.disconnect();}catch(_){}}}
     }}finally{this.busy=false;}
   }
 }
@@ -934,8 +939,8 @@ const MUSIC={on:false,level:null,mode:"pulse",hue:0,last:0,avg:.02,lr:[0,0],
 };
 $("#micBtn").onclick=()=>MUSIC.on?MUSIC.stop():MUSIC.start();
 $$("#modes .mode").forEach(b=>b.onclick=()=>{$$("#modes .mode").forEach(x=>x.classList.toggle("on",x===b));MUSIC.mode=b.dataset.m;});
-$("#cmicS").addEventListener("input",e=>devsFor(target).filter(d=>d.P.mic).forEach(d=>d.push("micS",fill(MIC.sens,{v:+e.target.value}))));
-$("#cmicOn").onclick=()=>{const ds=devsFor(target).filter(d=>d.P.mic);if(!ds.length)return toast("Bộ điều khiển hiện tại không có micro");ds.forEach(d=>d.push("mic",Uint8Array.from(MIC.on)));toast("Đã bật micro của bộ điều khiển");};
+$("#cmicS").addEventListener("input",e=>devsFor(target).filter(d=>d.P.mic&&!covers(d).some(locked)).forEach(d=>d.push("micS",fill(MIC.sens,{v:+e.target.value}))));
+$("#cmicOn").onclick=()=>{const ds=devsFor(target).filter(d=>d.P.mic&&!covers(d).some(locked));if(!ds.length)return toast("Bộ điều khiển hiện tại không có micro");ds.forEach(d=>d.push("mic",Uint8Array.from(MIC.on)));toast("Đã bật micro của bộ điều khiển");};
 $("#cmicOff").onclick=()=>devsFor(target).filter(d=>d.P.mic).forEach(d=>d.push("mic",Uint8Array.from(MIC.off)));
 
 /* ===== KIỂU YÊU THÍCH + HẸN GIỜ ===== */
@@ -954,7 +959,7 @@ $("#tmrStart").onclick=()=>{const m=+$("#tmrMin").value;if(!(m>0))return toast("
     $("#tmrInfo").textContent=`Đèn sẽ tắt sau ${Math.floor(left/60000)} phút ${Math.floor(left/1000)%60} giây`;};tick();tmr=setInterval(tick,1000);toast("Đã hẹn giờ "+m+" phút");};
 $("#tmrStop").onclick=()=>{clearInterval(tmr);tmr=null;$("#tmrInfo").textContent="Đã huỷ hẹn giờ.";};
 
-/* ===== ĐÈN HOA VĂN (LED trong bi cầu, bộ LEDLIKE: 70 02 = độ sáng) ===== */
+/* ===== ĐỘ SÁNG BI CẦU TRẮNG (bộ LEDLIKE: 70 02 = độ sáng) ===== */
 const PL_MIN=20; // bi cầu trắng có thể là đèn chiếu sáng chính: không cho tối hơn 20%
 const PL={st:Object.assign({bri:100},store.get("pl",{})),
   devs(){return devices.filter(d=>d.side==="HLL"||(d.side==="HL"&&isLike(d)));},
@@ -1063,7 +1068,7 @@ const SHOW={active:false,t0:0,timers:[],auto:store.get("showAuto",false),withHl:
   W:[255,255,255],A:[255,140,0],
   userCol(s){const st=S[s];return st.fx!=null?this.W:st.rgb;},
   wOf(k){return isRear(k)?RED:this.W;}, // đèn hậu chào bằng màu đỏ, không chiếu trắng ra sau
-  sideState(s,now){if(!this.active)return null;const t=now-this.t0,st=S[s];
+  sideState(s,now){if(!this.active||locked(s))return null;const t=now-this.t0,st=S[s];
     if(t<1200)return{col:this.wOf(s),k:1,sweep:t/1200};
     if(t<1900){const u=t-1200;return{col:this.wOf(s),k:(u<200||(u>=350&&u<550))?1:0,sweep:null};}
     if(t<2900){const slot=Math.floor((t-1900)/250);return{col:this.A,k:(s.endsWith("L")?slot%2===0:slot%2===1)?1:0,sweep:null};}
@@ -1073,7 +1078,8 @@ const SHOW={active:false,t0:0,timers:[],auto:store.get("showAuto",false),withHl:
   run(){
     if(this.active)return;if(MUSIC.on)MUSIC.stop();if(TURN.active)TURN.stop();
     this.active=true;this.t0=performance.now();this.timers=[];
-    const ds=demiDevs(),col=(d,[r,g,b])=>fill(d.P.color,{r,g,b}),bri=(d,i)=>fill(d.P.bri,{i}),all=(k,f)=>ds.forEach(d=>d.push(k,f(d)));
+    // đèn hậu đang khoá không tham gia màn chào: giữ nguyên đỏ, không chớp tắt, không giảm sáng
+    const ds=demiDevs().filter(d=>!covers(d).some(locked)),col=(d,[r,g,b])=>fill(d.P.color,{r,g,b}),bri=(d,i)=>fill(d.P.bri,{i}),all=(k,f)=>ds.forEach(d=>d.push(k,f(d)));
     // 1. quét sáng trắng (đèn một màu: sáng dần)
     all("pwr",d=>Uint8Array.from(d.P.on));all("show",d=>col(d,[0,0,0]));
     this.at(30,()=>{all("show",d=>col(d,this.wOf(covers(d)[0])));all("bri",d=>bri(d,5));});
@@ -1212,8 +1218,9 @@ function updConn(){const n=devices.filter(d=>d.virtual||d.char).length,p=$("#con
 const devKey=d=>d.bt?.id?"id:"+d.bt.id:"name:"+d.name; // khoá theo mã thiết bị: 2 bộ trùng tên không bị lẫn vai trò
 function saveDevPrefs(){const m=store.get("devprefs2",{});devices.forEach(d=>{if(!d.virtual)m[devKey(d)]={side:d.side,profile:d.profile,manual:!!d.manual,split:d.split,hlKey:d.hlKey,dimMode:d.dimMode||null};});store.set("devprefs2",m);}
 function applyDevPrefs(d){const m=store.get("devprefs2",{})[devKey(d)];if(m){d.side=m.side||"";d.split=m.split||null;d.dimMode=m.dimMode||null;d.hlKey=HLCMD[m.hlKey]?m.hlKey:null;
-    if(isLike(d)&&LIKE_LIGHT.includes(d.hlKey))d.hlKey=null;
-    if(isLike(d)&&d.side==="HL"&&!d.hlKey){d.side="HLL";setTimeout(()=>toast(d.name+" chỉnh độ sáng bi cầu trắng, đã chuyển sang vai trò Bi cầu trắng"),1200);}if(m.manual&&P[m.profile]){d.profile=m.profile;d.manual=true;}}
+    // chỉ chuyển cài đặt cũ (bản ≤ l: lệnh motor 70 02, thực ra là độ sáng). LEDLIKE đặt "Motor bi cầu" chưa dò lệnh là hợp lệ, giữ nguyên
+    const oldLight=isLike(d)&&LIKE_LIGHT.includes(d.hlKey);if(oldLight)d.hlKey=null;
+    if(oldLight&&d.side==="HL"){d.side="HLL";setTimeout(()=>toast(d.name+" chỉnh độ sáng bi cầu trắng, đã chuyển sang vai trò Bi cầu trắng"),1200);}if(m.manual&&P[m.profile]){d.profile=m.profile;d.manual=true;}}
   if(!d.side)setTimeout(()=>{go("dev");toast("Chọn \"Đèn này là\" cho "+d.name+" trước khi dùng");},300);}
 async function connect(onlyLed=true){
   if(!navigator.bluetooth)return toast("Trình duyệt này không có Bluetooth. Xem hướng dẫn ở đầu trang.");
@@ -1256,11 +1263,14 @@ const needsAuth=d=>/^(LEDBLE|LEDDMX|LEDCAR|LED[_ ]BLE)/i.test(d.name)||!!d.P.aut
 function authFrame(now=new Date()){const wd=now.getDay()||7;return Uint8Array.from([0x2a,2,0xa1,0x23,0x45,0x67,((wd<<5)|now.getHours())&255,now.getMinutes(),0xaf]);}
 function pickChar(d){const cs=d.chars||[],u=c=>u16(c.uuid);
   return cs.find(c=>u(c)===d.P.w)||cs.find(c=>u(c)==="fff3"||u(c)==="ffe1")||cs[0]||null;}
-async function reconnect(d,quiet){
-  try{log("Kết nối "+d.name+"…");const srv=await withTimeout(d.bt.gatt.connect(),10000);d.srv=srv;d.chars=[];
-    d.allChars=[];
-    for(const s of await srv.getPrimaryServices())for(const c of await s.getCharacteristics()){d.allChars.push({s:s.uuid,c});
-      if(c.properties.write||c.properties.writeWithoutResponse)d.chars.push(c);}
+function reconnect(d,quiet){ // chỉ một lần nối tại một thời điểm: hai lần nối chồng nhau làm kênh bị trùng và hỏng
+  if(d._rc)return d._rc;d._rc=reconnect0(d,quiet).finally(()=>{d._rc=null;});return d._rc;}
+async function reconnect0(d,quiet){
+  try{log("Kết nối "+d.name+"…");const srv=await withTimeout(d.bt.gatt.connect(),10000);d.srv=srv;
+    const all=[],wr=[],seen=new Set();
+    for(const s of await withTimeout(srv.getPrimaryServices(),8000))for(const c of await withTimeout(s.getCharacteristics(),8000)){const key=u16(s.uuid)+"/"+u16(c.uuid);if(seen.has(key))continue;seen.add(key);all.push({s:s.uuid,c});
+      if(c.properties.write||c.properties.writeWithoutResponse)wr.push(c);}
+    d.allChars=all;d.chars=wr;
     d.char=pickChar(d);if(!d.char)throw new Error("không tìm thấy kênh gửi lệnh (dịch vụ thấy được: "+(await srv.getPrimaryServices().catch(()=>[])).map(x=>u16(x.uuid)).join(",")+")");d.lost=false;
     log(`${d.name}: kênh ghi ${d.chars.map(c=>u16(c.uuid)+(c.properties.writeWithoutResponse?"·nr":"")+(c.properties.notify?"·n":"")).join(", ")} → dùng ${u16(d.char.uuid)} · ${d.P.label}`);
     d.queue.length=0;d.hlPrepped=null;
@@ -1269,7 +1279,7 @@ async function reconnect(d,quiet){
       if(!c._lg){c._lg=1;c.addEventListener("characteristicvaluechanged",e=>log(`${d.name} ← ${u16(c.uuid)}: ${hex(new Uint8Array(e.target.value.buffer))}`));}}catch(e){}break;}
     if(needsAuth(d)){await new Promise(r=>setTimeout(r,300));d.push("auth",authFrame());d.authed=true;log(d.name+": đã gửi lệnh bắt tay 2A");}
     renderDevs();saveDevPrefs();toast("Đã kết nối "+d.name);if(d.side)onDeviceReady();return true;
-  }catch(e){log("Lỗi kết nối "+d.name+": "+e.message);if(!quiet)toast("Đèn chưa trả lời. Đang tự thử lại… Nhớ tắt hẳn app LED LAMP / LED LIKE");try{d.bt.gatt.connected&&d.bt.gatt.disconnect();}catch(_){}renderDevs();return false;}
+  }catch(e){log("Lỗi kết nối "+d.name+": "+em(e));if(!quiet)toast("Đèn chưa trả lời. Đang tự thử lại… Nhớ tắt hẳn app LED LAMP / LED LIKE");try{d.bt.gatt.connected&&d.bt.gatt.disconnect();}catch(_){}renderDevs();return false;}
 }
 function disconnect(d){if(d.bt&&waiting.has(d.bt.id)){clearTimeout(waiting.get(d.bt.id).t);waiting.delete(d.bt.id);updWait();}const i=devices.indexOf(d);if(i>=0)devices.splice(i,1);try{d.bt?.gatt?.connected&&d.bt.gatt.disconnect();}catch(e){}renderDevs();}
 $("#scanBtn").onclick=()=>connect(true);
@@ -1286,18 +1296,23 @@ async function diag(d){
   try{
   add(`Phoenix ${APP_VER} · ${new Date().toLocaleString("vi-VN")}`);
   add(`Thiết bị: ${d.name} · vai trò: ${d.side||"chưa chọn"} · loại: ${d.profile} · lệnh motor: ${d.side==="HL"?hlKeyOf(d)||"theo loại":"-"}`);
+  stp.innerHTML="Đang nối lại để có kết nối mới…";add("Nối lại để có kết nối mới…");
+  try{d.bt.gatt.connected&&d.bt.gatt.disconnect();}catch(e){}await wait(700);
+  if(!(await reconnect(d,true))){add("Không nối lại được. Bật khoá xe, tắt app LED LIKE rồi thử lại.");stp.innerHTML="<b>Không nối lại được.</b> Bật khoá xe, tắt app LED LIKE rồi bấm Chẩn đoán lại.";return;}
+  add("Đã nối lại.");
   const all=[],pk=p=>["read","write","writeWithoutResponse","notify","indicate"].filter(k=>p[k]).map(k=>({read:"r",write:"w",writeWithoutResponse:"wnr",notify:"n",indicate:"i"})[k]).join(",");
   if(d.allChars?.length)for(const {s:su,c} of d.allChars){all.push(c);add(`dịch vụ ${u16(su)} › kênh ${u16(c.uuid)} [${pk(c.properties)}]`);}
-  else try{for(const sv of await withTimeout((d.srv||d.bt.gatt).getPrimaryServices(),4000))for(const c of await withTimeout(sv.getCharacteristics(),4000)){all.push(c);add(`dịch vụ ${u16(sv.uuid)} › kênh ${u16(c.uuid)} [${pk(c.properties)}]`);}}catch(e){add("Lỗi đọc dịch vụ: "+e.message);}
+  else try{for(const sv of await withTimeout((d.srv||d.bt.gatt).getPrimaryServices(),4000))for(const c of await withTimeout(sv.getCharacteristics(),4000)){all.push(c);add(`dịch vụ ${u16(sv.uuid)} › kênh ${u16(c.uuid)} [${pk(c.properties)}]`);}}catch(e){add("Lỗi đọc dịch vụ: "+em(e));}
   add(`Kênh app đang ghi: ${u16(d.char.uuid)}`);
   const heard=[];
   for(const c of all)if(c.properties.notify||c.properties.indicate){try{await withTimeout(c.startNotifications(),2000);
       if(!c._dg){c._dg=1;c.addEventListener("characteristicvaluechanged",e=>{const h=hex(new Uint8Array(e.target.value.buffer));heard.push(h);if(diagBusy)add(`   ← phản hồi ${u16(c.uuid)}: ${h}`);});}
-      add(`Nghe phản hồi kênh ${u16(c.uuid)}: được`);}catch(e){add(`Nghe phản hồi kênh ${u16(c.uuid)}: lỗi ${e.message}`);}}
+      add(`Nghe phản hồi kênh ${u16(c.uuid)}: được`);}catch(e){add(`Nghe phản hồi kênh ${u16(c.uuid)}: lỗi ${em(e)}`);}}
   const W=async(c,b,mode,tag)=>{const t0=performance.now();try{
       if(mode==="resp"){if(!c.properties.write)return add(`${tag}: bỏ qua (kênh không có kiểu ghi có xác nhận)`);await withTimeout(c.writeValueWithResponse(b),2500);}
       else if(c.properties.writeWithoutResponse&&c.writeValueWithoutResponse)await withTimeout(c.writeValueWithoutResponse(b),2500);else await withTimeout(c.writeValueWithResponse(b),2500);
-      add(`${tag}: ${hex(b)} → OK ${Math.round(performance.now()-t0)} ms`);}catch(e){add(`${tag}: ${hex(b)} → LỖI ${e.message}`);}};
+      add(`${tag}: ${hex(b)} → OK ${Math.round(performance.now()-t0)} ms`);fails=0;}catch(e){fails++;add(`${tag}: ${hex(b)} → LỖI ${em(e)}`);}};
+  let fails=0;
   const ch=d.char,wr=all.filter(c=>c.properties.write||c.properties.writeWithoutResponse),isHL=d.side==="HL"&&!isLike(d),steps=[];
   const likeMotor=isLike(d)&&(d.side==="HL"||d.side==="HLL");
   steps.push(["Hỏi trạng thái bộ điều khiển (2A 05)",async()=>{await W(ch,Uint8Array.from([0x2a,5,255,255,255,255,255,255,0xaf]),"nr","2A 05");await wait(900);}]);
@@ -1311,7 +1326,8 @@ async function diag(d){
   if(likeMotor)for(const c of [ch,...wr.filter(x=>x!==ch)])for(const k of hlOrder(d)){const cm=HLCMD[k],mn=cm.min||0,fr=v=>fill(cm.t,{i:Math.max(mn,v)});
     steps.push([`kênh ${u16(c.uuid)} · ${cm.label}`,async()=>{const n=steps.length;await W(c,fr(5),"nr","   thấp");await wait(1300);await W(c,fr(95),"nr","   cao");await wait(1300);await W(c,fr(50),"nr","   giữa");await wait(600);}]);}
   const watch=isHL||likeMotor;
-  for(let i=0;i<steps.length;i++){stp.innerHTML=`<b style="font-size:20px">Bước ${i+1}/${steps.length}</b><br>${steps[i][0]}${watch?" · <b>nhìn motor bi cầu</b>":""}`;add(`— Bước ${i+1}: ${steps[i][0]}`);await steps[i][1]();}
+  for(let i=0;i<steps.length;i++){if(fails>=3){add("Ghi lệnh lỗi liên tục: kết nối đã hỏng. Dừng chẩn đoán.");stp.innerHTML="<b>Kết nối bị hỏng giữa chừng.</b> Bấm Ngắt, Tìm đèn lại rồi Chẩn đoán lại.";return;}
+    stp.innerHTML=`<b style="font-size:20px">Bước ${i+1}/${steps.length}</b><br>${steps[i][0]}${watch?" · <b>nhìn motor bi cầu</b>":""}`;add(`— Bước ${i+1}: ${steps[i][0]}`);await steps[i][1]();}
   add(`Tổng số phản hồi nhận được: ${heard.length||"không có"}`);
   stp.innerHTML=watch?"<b>Xong.</b> Nhớ <b>số bước</b> mà motor bi cầu chạy (nếu có), bấm <b>Sao chép kết quả</b> rồi dán gửi kèm.":"<b>Xong.</b> Bấm <b>Sao chép kết quả</b> rồi dán gửi kèm.";
   }finally{diagBusy=false;}}
