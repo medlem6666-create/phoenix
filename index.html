@@ -6,8 +6,6 @@
 <title>Phoenix Garage LED Control</title>
 <meta name="claude:search" content="Ứng dụng điều khiển đèn demi trước, đèn hậu và đèn bi cầu xe máy qua Bluetooth của Phoenix Garage, thay cho app LED LAMP. Chọn màu, độ sáng, hiệu ứng và hiệu ứng đuổi màu cho từng bên, nháy xi nhan theo nhịp, nháy theo nhạc, màn chào khởi động, nâng hạ bi cầu có nút SET. Giao diện tối màu lửa với logo phượng hoàng và hình đầu đèn sáng theo thời gian thực.">
 <meta name="color-scheme" content="dark">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 /* ===== Hệ thống thiết kế: 1 bộ màu, 1 khuôn thẻ, 1 khuôn điều khiển ===== */
 :root{--bg:#0c0a09;--s1:#161210;--s2:#201a16;--s3:#2a221c;--line:#30271f;--ink:#f7efe6;--mute:#a3968a;
@@ -440,7 +438,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
     <p class="hint" id="waitLine" hidden></p>
     <div id="devs"></div>
     <p class="hint">Đèn chưa chọn vai trò sẽ không nhận lệnh nào, để tránh gửi nhầm lệnh sang bi cầu.</p>
-    <p class="hint">Phiên bản app: <b>27.12-i</b></p>
+    <p class="hint">Phiên bản app: <b>27.12-j</b></p>
   </div>
   <div class="card">
     <div class="hd"><div><h2>Khoá đèn hậu</h2><p>Khi bật: đèn hậu luôn đỏ, luôn sáng (tối thiểu 20%), không chạy hiệu ứng nhiều màu. Nên để bật khi đi đường.</p></div><button class="sw" id="rearLock" aria-label="Khoá đèn hậu"></button></div>
@@ -510,7 +508,7 @@ const P = {
   "XROCKER":{label:"Kiểu 7B thứ 2 (XROCKER)",w:"ffe1",on:[0x7b,0xff,4,1,0xff,0xff,0xff,0xff,0xbf],off:[0x7b,0xff,4,0,0xff,0xff,0xff,0xff,0xbf],color:[0x7b,0xff,5,3,"r","g","b",0xff,0xbf],bri:[0x7b,4,1,"i",0xff,0xff,0xff,0xff,0xbf],fx:[0x7b,0xff,3,"v",3,0xff,0xff,0xff,0xbf],spd:[0x7b,0xff,2,"v",0xff,0xff,0xff,0xff,0xbf],spdMax:100}
 };
 const DETECT=[["LEDCAR-02","LEDCAR-02"],["LEDDMX-02","LEDCAR-02"],["LEDDMX-04","LEDCAR-02"],["LEDCAR-01","LEDCAR-01"],["LEDCAR-00","LEDBLE-FF"],["LEDCAR","LEDCAR-02"],["LEDDMX","LEDDMX"],["LEDLIKE","LEDLIKE"],["LEDBLE-02","LEDBLE-00"],["LEDBLE-","LEDBLE-FF"],["LEDBLE","LEDBLE-00"],["ELK-BLEDOB","ELK-DOB"],["ELK-BLEDDM","ELK-DDM"],["ELK-BLEDOM","ELK-A"],["ELK-BLE","ELK-BLE"],["MELK-OA21","MELK-OA21"],["MELK","MELK"],["LED-","LED-"],["JACKYLED","LED-"],["XROCKER","XROCKER"],["ELK","ELK-A"]];
-const APP_VER="27.12-i";
+const APP_VER="27.12-j";
 const OPT_SERVICES=[0xfff0,0xffe0,0xffd0,0xffd5,0xffe5,0xff00,0xae00,0xae30,0xffb0,0xffa0,0xff10,0xfee7]
   .map(n=>"0000"+n.toString(16).padStart(4,"0")+"-0000-1000-8000-00805f9b34fb"); // dạng chữ đầy đủ: Bluefy không đọc được dạng số
 const NAME_PREFIX=["LEDBLE","ELK","MELK","LED","BLE","JACKYLED","XROCKER","Triones","QHM","BJ_LED","SP"];
@@ -1013,7 +1011,8 @@ function onDeviceReady(){clearTimeout(readyT);readyT=setTimeout(()=>{
   else if(HL.st.home!=null&&HL.devs().length)HL.send(HL.st.home,true);},900);}
 
 /* ===== KẾT NỐI ===== */
-const WIZ_ALL=["LEDCAR-02","LEDCAR-01","LEDDMX","LEDBLE-FF","LEDBLE-00","ELK-A","ELK-B","ELK-DOB","ELK-DDM","ELK-BLE","MELK","LED-","XROCKER","MELK-OA21"];
+// XROCKER không nằm trong dò tự động: khung màu 7B FF 05 … của nó trùng lệnh cài đặt dải LED (số bóng, thứ tự màu) của LEDCAR-01/LEDDMX
+const WIZ_ALL=["LEDCAR-02","LEDCAR-01","LEDDMX","LEDBLE-FF","LEDBLE-00","ELK-A","ELK-B","ELK-DOB","ELK-DDM","ELK-BLE","MELK","LED-","MELK-OA21"];
 let WIZ=WIZ_ALL;
 const ROLE_OPTS=[["","Chưa chọn"],["LR","Demi trước · cả hai bên"],["L","Demi trước · trái"],["R","Demi trước · phải"],["BLR","Đèn hậu · cả hai bên"],["BL","Đèn hậu · trái"],["BR","Đèn hậu · phải"],["HL","Bi cầu (nâng/hạ)"]];
 const roleGrp=v=>!v?"":v==="HL"?"H":v[0]==="B"?"B":"F";
@@ -1073,7 +1072,7 @@ function renderDevs(){
     q("[data-x]").onclick=()=>disconnect(d);
     const re=q("[data-re]");if(re)re.onclick=()=>{d.lost=false;d.tries=0;renderDevs();reconnect(d).then(ok=>{if(!ok)retry(d,1);});};
     q("[data-forget]").onclick=()=>{const m=store.get("devprefs2",{});delete m[devKey(d)];store.set("devprefs2",m);try{d.bt?.forget?.();}catch(e){}disconnect(d);toast("Đã quên "+d.name);};
-    const wb=q("[data-wiz]");if(wb)wb.onclick=()=>{d.wizPrev=d.profile;WIZ=[detect(d.name),...WIZ_ALL.filter(k=>k!==detect(d.name))];d.wiz=0;setProfile(d,WIZ[0],false);wizSend(d);renderDevs();};
+    const wb=q("[data-wiz]");if(wb)wb.onclick=()=>{d.wizPrev=d.profile;WIZ=[detect(d.name),...WIZ_ALL.filter(k=>k!==detect(d.name)&&k!=="XROCKER")];d.wiz=0;setProfile(d,WIZ[0],false);wizSend(d);renderDevs();};
     const wy=q("[data-wy]");if(wy){wy.onclick=()=>{d.wiz=null;setProfile(d,d.profile,true);pushState(d,["pwr","look","bri"]);renderDevs();toast("Đã lưu loại "+d.P.label);};
       q("[data-wn]").onclick=()=>{d.push("wz",fill(d.P.color,{r:0,g:0,b:0}));d.wiz++;if(d.wiz>=WIZ.length){d.wiz=null;setProfile(d,d.wizPrev||d.profile,d.manual);renderDevs();return toast("Đã thử hết các loại. Gửi ảnh mục Nhật ký cho mình");}
         setProfile(d,WIZ[d.wiz],false);setTimeout(()=>wizSend(d),120);renderDevs();};
