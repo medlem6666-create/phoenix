@@ -325,10 +325,15 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
       <li><span>App tự đo nhịp. Thấy lệch thì chạm thêm 1–2 lần để canh lại.</span></li>
     </ol>
     <button class="pad" id="pad">Chạm khi<br>xi nhan sáng<small id="padSub">0 lần</small></button>
-    <div class="bpm"><b id="bpmV">85</b>lần nháy mỗi phút</div>
+    <div class="bpm"><b id="bpmV">85</b>lần nháy mỗi phút · <span id="perMs">700 ms</span></div>
+    <div class="fine">
+      <button id="perDn">Nháy nhanh hơn</button><button id="perUp">Nháy chậm hơn</button>
+      <button id="phE">Demi sáng sớm hơn</button><button id="phL">Demi sáng muộn hơn</button>
+    </div>
+    <p class="hint">Bật xi nhan zin và bấm Rẽ trái/phải trên app cùng lúc. Demi <b>lệch dần</b> theo thời gian: bấm Nhanh hơn / Chậm hơn (mỗi lần 2 ms). Demi <b>lệch đều</b> một khoảng: bấm Sớm hơn / Muộn hơn, hoặc chạm lại nút tròn 2–3 lần.</p>
     <details><summary>Tinh chỉnh thêm</summary>
       <div style="margin-top:8px">
-        <div class="ctl"><div class="row"><span>Tốc độ nháy</span><output id="perO">700 ms</output></div><input type="range" id="per" min="400" max="1300" step="10" value="700"><p>Kéo sang trái là nháy nhanh hơn. Thường app đã tự chỉnh khi bạn chạm.</p></div>
+        <div class="ctl"><div class="row"><span>Tốc độ nháy</span><output id="perO">700 ms</output></div><input type="range" id="per" min="400" max="1300" step="1" value="700"><p>Kéo sang trái là nháy nhanh hơn. Thường app đã tự chỉnh khi bạn chạm.</p></div>
         <div class="ctl"><div class="row"><span>Độ dài mỗi lần sáng</span><output id="dutyO">50%</output></div><input type="range" id="duty" min="20" max="80" value="50"><p>50% là thời gian sáng bằng thời gian tắt, giống xi nhan zin.</p></div>
         <div class="ctl"><div class="row"><span>Cho đèn sáng sớm hơn</span><output id="latO">40 ms</output></div><input type="range" id="lat" min="0" max="250" step="5" value="40"><p>Nếu demi luôn sáng sau xi nhan, tăng số này lên.</p></div>
         <div class="tg" style="padding-top:4px"><span><b>Đèn hậu nháy theo</b><small>Đèn hậu bên rẽ nháy cùng màu xi nhan với demi trước</small></span><button class="sw" id="rearTurn" aria-label="Đèn hậu nháy theo xi nhan"></button></div>
@@ -420,6 +425,9 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 .tcols i.rb{background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red)}
 .tcols label input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 .tcols .on{box-shadow:inset 0 0 0 2px var(--amber)}
+.fine{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.fine button{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--s3);color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.fine button:active{background:var(--s2)}
 .lnk{background:none;border:0;color:var(--mute);text-decoration:underline;font:inherit;font-size:12.5px;padding:10px 2px 0;cursor:pointer}
 .dev label{display:block;font-size:12.5px;color:var(--mute);font-weight:600;margin:10px 2px 6px}
 .log{font:12px/1.45 ui-monospace,Menlo,monospace;background:#070605;border:1px solid var(--line);border-radius:12px;padding:10px;max-height:220px;overflow:auto;white-space:pre-wrap;color:#c8b8a6;margin-top:10px}
@@ -438,7 +446,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
     <p class="hint" id="waitLine" hidden></p>
     <div id="devs"></div>
     <p class="hint">Đèn chưa chọn vai trò sẽ không nhận lệnh nào, để tránh gửi nhầm lệnh sang bi cầu.</p>
-    <p class="hint">Phiên bản app: <b>27.12-j</b></p>
+    <p class="hint">Phiên bản app: <b>27.12-k</b></p>
   </div>
   <div class="card">
     <div class="hd"><div><h2>Khoá đèn hậu</h2><p>Khi bật: đèn hậu luôn đỏ, luôn sáng (tối thiểu 20%), không chạy hiệu ứng nhiều màu. Nên để bật khi đi đường.</p></div><button class="sw" id="rearLock" aria-label="Khoá đèn hậu"></button></div>
@@ -508,7 +516,7 @@ const P = {
   "XROCKER":{label:"Kiểu 7B thứ 2 (XROCKER)",w:"ffe1",on:[0x7b,0xff,4,1,0xff,0xff,0xff,0xff,0xbf],off:[0x7b,0xff,4,0,0xff,0xff,0xff,0xff,0xbf],color:[0x7b,0xff,5,3,"r","g","b",0xff,0xbf],bri:[0x7b,4,1,"i",0xff,0xff,0xff,0xff,0xbf],fx:[0x7b,0xff,3,"v",3,0xff,0xff,0xff,0xbf],spd:[0x7b,0xff,2,"v",0xff,0xff,0xff,0xff,0xbf],spdMax:100}
 };
 const DETECT=[["LEDCAR-02","LEDCAR-02"],["LEDDMX-02","LEDCAR-02"],["LEDDMX-04","LEDCAR-02"],["LEDCAR-01","LEDCAR-01"],["LEDCAR-00","LEDBLE-FF"],["LEDCAR","LEDCAR-02"],["LEDDMX","LEDDMX"],["LEDLIKE","LEDLIKE"],["LEDBLE-02","LEDBLE-00"],["LEDBLE-","LEDBLE-FF"],["LEDBLE","LEDBLE-00"],["ELK-BLEDOB","ELK-DOB"],["ELK-BLEDDM","ELK-DDM"],["ELK-BLEDOM","ELK-A"],["ELK-BLE","ELK-BLE"],["MELK-OA21","MELK-OA21"],["MELK","MELK"],["LED-","LED-"],["JACKYLED","LED-"],["XROCKER","XROCKER"],["ELK","ELK-A"]];
-const APP_VER="27.12-j";
+const APP_VER="27.12-k";
 const OPT_SERVICES=[0xfff0,0xffe0,0xffd0,0xffd5,0xffe5,0xff00,0xae00,0xae30,0xffb0,0xffa0,0xff10,0xfee7]
   .map(n=>"0000"+n.toString(16).padStart(4,"0")+"-0000-1000-8000-00805f9b34fb"); // dạng chữ đầy đủ: Bluefy không đọc được dạng số
 const NAME_PREFIX=["LEDBLE","ELK","MELK","LED","BLE","JACKYLED","XROCKER","Triones","QHM","BJ_LED","SP"];
@@ -602,7 +610,7 @@ class Dev{
       this.lastW=performance.now();
       if(this.virtual)continue;
       if(!this.char){this.queue.length=0;break;}
-      try{const c=this.char,wr=c.properties.writeWithoutResponse&&c.writeValueWithoutResponse?c.writeValueWithoutResponse(bytes):c.writeValueWithResponse?c.writeValueWithResponse(bytes):c.writeValue(bytes);
+      try{const c=this.char,resp=this.side==="HL"&&HLCMD[hlKeyOf(this)]?.resp&&c.properties.write&&c.writeValueWithResponse,wr=resp?c.writeValueWithResponse(bytes):c.properties.writeWithoutResponse&&c.writeValueWithoutResponse?c.writeValueWithoutResponse(bytes):c.writeValueWithResponse?c.writeValueWithResponse(bytes):c.writeValue(bytes);
         await withTimeout(wr,1500);}
       catch(e){log(`Lỗi gửi ${this.name}: ${e.message}`);}
     }}finally{this.busy=false;}
@@ -832,16 +840,20 @@ const TURN={active:false,sides:[],keys:[],rear:store.get("rearTurn",true),anchor
       for(const d of this.devs())if(d.P.color){if(d.split){for(const k of covers(d).filter(k=>this.keys.includes(k)))d.push("turn"+k,fill(d.P.color,{r,g,b}),d.split[k]);}else d.push("turn",fill(d.P.color,{r,g,b}));}}
     this.timer=setTimeout(()=>this.loop(),Math.max(4,Math.min(on?onT-t:per-t,40)));},
   stop(){if(!this.active)return;this.active=false;clearTimeout(this.timer);$$(".arw").forEach(b=>b.classList.remove("on"));$("#turnWarn").hidden=true;restoreDemi();updStatus();},
-  tap(){const t=performance.now();this.taps=this.taps.filter(x=>t-x<6000);this.taps.push(t);
+  tap(){const t=performance.now();this.taps=this.taps.filter(x=>t-x<12000);this.taps.push(t);
     const iv=[];for(let i=1;i<this.taps.length;i++){const d=this.taps[i]-this.taps[i-1];if(d>300&&d<1500)iv.push(d);}
-    if(iv.length>=2){iv.sort((a,b)=>a-b);const p=Math.round(iv[Math.floor(iv.length/2)]/10)*10;$("#per").value=p;showTurnVals();saveTurn();}
+    if(iv.length>=2){const so=[...iv].sort((a,b)=>a-b),med=so[Math.floor(so.length/2)],ok=iv.filter(d=>Math.abs(d-med)<med*.15); // bỏ lần chạm hụt/lố
+      const p=Math.round(ok.reduce((a,b)=>a+b,0)/ok.length);$("#per").value=p;showTurnVals();saveTurn();}
     this.anchor=t;this.phaseOn=null;
     const n=this.taps.length;$("#padSub").textContent=n<4?`${n} lần – chạm tiếp`:"Đã khớp nhịp";
     if(this.active)this.loop();}
 };
-function showTurnVals(){const p=+$("#per").value;$("#perO").textContent=p+" ms";$("#bpmV").textContent=Math.round(60000/p);$("#dutyO").textContent=$("#duty").value+"%";$("#latO").textContent=$("#lat").value+" ms";}
+function showTurnVals(){const p=+$("#per").value;$("#perO").textContent=p+" ms";$("#bpmV").textContent=(60000/p).toFixed(1).replace(".",",");$("#perMs").textContent=p+" ms";$("#dutyO").textContent=$("#duty").value+"%";$("#latO").textContent=$("#lat").value+" ms";}
 function saveTurn(){store.set("turn",{per:$("#per").value,duty:$("#duty").value,lat:$("#lat").value,col:$("#turnCol").value,other:$("#otherSide").value});}
 const tog=sides=>()=>TURN.active&&TURN.sides.join()===sides.join()?TURN.stop():TURN.start(sides);
+const nudgePer=d=>{$("#per").value=clamp(+$("#per").value+d,400,1300);showTurnVals();saveTurn();TURN.phaseOn=null;};
+const nudgePh=d=>{TURN.anchor+=d;TURN.phaseOn=null;if(TURN.active)TURN.loop();toast(d<0?"Demi sáng sớm hơn 20 ms":"Demi sáng muộn hơn 20 ms");};
+$("#perDn").onclick=()=>nudgePer(-2);$("#perUp").onclick=()=>nudgePer(2);$("#phE").onclick=()=>nudgePh(-20);$("#phL").onclick=()=>nudgePh(20);
 $("#tL").onclick=tog(["L"]);$("#tR").onclick=tog(["R"]);$("#tH").onclick=tog(["L","R"]);
 $("#pad").addEventListener("pointerdown",e=>{e.preventDefault();const p=$("#pad");p.classList.remove("hit");void p.offsetWidth;p.classList.add("hit");TURN.tap();});
 ["per","duty","lat"].forEach(id=>$("#"+id).addEventListener("input",()=>{showTurnVals();saveTurn();TURN.phaseOn=null;}));
@@ -912,18 +924,26 @@ $("#tmrStop").onclick=()=>{clearInterval(tmr);tmr=null;$("#tmrInfo").textContent
 
 /* ===== BI CẦU ===== */
 // Lệnh "độ sáng" mà bộ bi cầu dùng làm vị trí motor. App gốc gửi độ sáng của LEDCAR-02 bằng khung 70 02 … 0F (kiểu LED LIKE)
-const HLCMD={like:{label:"Kiểu LED LIKE (70 02 …)",t:[0x70,2,"i",0xff,0xff,0xff,0xff,0xff,0x0f]},
+const L70=(op,v="i")=>[0x70,op,v,0xff,0xff,0xff,0xff,0xff,0x0f];
+const HLCMD={like:{label:"LED LIKE độ sáng (70 02 …)",t:L70(2)},
+  likeResp:{label:"LED LIKE 70 02, ghi có xác nhận",t:L70(2),resp:true},
+  likeOn:{label:"Bật (70 01 01) rồi 70 02 …",t:L70(2),pre:()=>[Uint8Array.from(L70(1,1))]},
+  likeAuth:{label:"Bắt tay 2A rồi 70 02 …",t:L70(2),pre:()=>[authFrame()]},
+  likeAll:{label:"Bắt tay + bật + ghi có xác nhận, 70 02 …",t:L70(2),pre:()=>[authFrame(),Uint8Array.from(L70(1,1))],resp:true},
+  likeSpd:{label:"LED LIKE tốc độ (70 03 …)",t:L70(3)},
   car2:{label:"LEDCAR-02 độ sáng (7B 01 …)",t:[0x7b,1,"i",0,0xff,0xff,0xff,0xff,0xbf]},
   car1:{label:"LEDCAR-01 / LEDDMX độ sáng (7B FF 01 …)",t:[0x7b,0xff,1,"j","i",0,0xff,0xff,0xbf]},
   ble:{label:"LEDBLE độ sáng (7E FF 01 …)",t:[0x7e,0xff,1,"i",0,0xff,0xff,0xff,0xef]},
   elk:{label:"ELK độ sáng (7E 00 01 …)",t:[0x7e,0,1,"i",0xff,0,0xff,0,0xef]},
   car2spd:{label:"LEDCAR-02 tốc độ (7B 02 …)",t:[0x7b,2,"i",0,0xff,0xff,0xff,0xff,0xbf]}};
+const hlOrder=d=>/^LEDLIKE/i.test(d.name)||d.profile==="LEDLIKE"?["like","likeResp","likeOn","likeAuth","likeAll","likeSpd","car2","car1","ble","elk","car2spd"]:["like","car2","car1","ble","elk","car2spd","likeResp","likeOn","likeAuth","likeAll","likeSpd"];
+function hlPrep(d){const c=HLCMD[hlKeyOf(d)];if(!c?.pre||d.hlPrepped===hlKeyOf(d))return;c.pre().forEach((f,i)=>d.push("hlpre"+i,f));d.hlPrepped=hlKeyOf(d);}
 const hlKeyOf=d=>d.hlKey||(/^(LEDCAR-02|LEDLIKE)/i.test(d.name)||d.profile==="LEDCAR-02"||d.profile==="LEDLIKE"?"like":null);
 const hlTpl=d=>{const k=hlKeyOf(d);return k?HLCMD[k].t:d.P.bri;};
 const hlLabel=d=>{const k=hlKeyOf(d);return k?HLCMD[k].label:"Theo loại bộ điều khiển: "+d.P.label;};
 const HL={
   st:Object.assign({val:40,max:100,inv:false,home:null,mem:{solo:null,duo:null}},store.get("hl",{})),
-  go(v){v=clamp(Math.round(v),0,this.st.max);this.draw(v);for(const d of this.devs())d.push("hl",fill(hlTpl(d),{i:this.out(v)}));},
+  go(v){v=clamp(Math.round(v),0,this.st.max);this.draw(v);for(const d of this.devs()){hlPrep(d);d.push("hl",fill(hlTpl(d),{i:this.out(v)}));}},
   devs(){return devices.filter(d=>d.side==="HL");},
   save(){store.set("hl",this.st);},
   out(v){return this.st.inv?100-v:v;},
@@ -931,10 +951,10 @@ const HL={
     v=clamp(Math.round(v),0,this.st.max);this.st.val=v;this.save();this.ui();
     const ds=this.devs();
     if(!ds.length){if(!quiet)toast("Chưa có đèn bi cầu. Vào Kết nối, chọn \"Đèn bi cầu\" cho thiết bị đó");return;}
-    for(const d of ds)d.push("hl",fill(hlTpl(d),{i:this.out(v)}));
+    for(const d of ds){hlPrep(d);d.push("hl",fill(hlTpl(d),{i:this.out(v)}));}
   },
-  async test(d){const v=this.st.val,up=clamp(v+10,0,this.st.max);
-    d.push("hl",fill(hlTpl(d),{i:this.out(up)}));await new Promise(r=>setTimeout(r,1500));d.push("hl",fill(hlTpl(d),{i:this.out(v)}));
+  async test(d){const v=this.st.val,up=v<=this.st.max-30?v+30:Math.max(0,v-30); // đi 30 nấc cho dễ thấy, không vượt giới hạn
+    hlPrep(d);d.push("hl",fill(hlTpl(d),{i:this.out(up)}));await new Promise(r=>setTimeout(r,1500));d.push("hl",fill(hlTpl(d),{i:this.out(v)}));
     if(!d.mwiz)toast("Đã gửi lệnh thử. Motor không chạy thì bấm Dò lệnh motor");},
   draw(v){const a=(v-50)/50*7*Math.PI/180,y=52-Math.tan(a)*286,h=Math.tan(4*Math.PI/180)*286;
     $("#beamP").setAttribute("points",`34,52 320,${(y-h).toFixed(1)} 320,${(y+h).toFixed(1)}`);$("#hlVal").textContent=v;},
@@ -1021,7 +1041,6 @@ const wizCol=d=>covers(d).some(isRear)?{r:255,g:0,b:0}:{r:0,g:255,b:0};
 function wizSend(d){d.char=d.chars?.length?pickChar(d):d.char;if(!d.authed||d.P.auth){d.push("auth",authFrame());d.authed=true;}d.push("pwr",Uint8Array.from(d.P.on));d.push("wz",fill(d.P.color,wizCol(d)));if(d.P.bri)d.push("bri",fill(d.P.bri,{i:100}));}
 function setProfile(d,k,manual){d.profile=k;d.manual=manual;if(d.chars?.length)d.char=pickChar(d);saveDevPrefs();}
 const SPLIT_OK=["LEDCAR-02","LEDBLE-00","LEDBLE-FF"]; // các loại có thể có 2 cổng ra (byte 7 chọn cổng)
-const HL_ORDER=["like","car2","car1","ble","elk","car2spd"];
 function devExtra(d){const live=d.char||d.virtual,two=covers(d).length===2,rear=covers(d).some(isRear),nm=rear?"đèn hậu":"demi";
   if(d.ask&&d.side&&d.side!=="HL"){const p=rear?"B":"";return `<div class="wiz"><div class="wq">Đèn nào vừa nháy 3 lần?</div>
     <div class="roles">${[["LR","Cả hai bên"],["L","Chỉ bên trái"],["R","Chỉ bên phải"]].map(([v,t])=>`<button class="rl" data-ans="${p+v}">${t}</button>`).join("")}</div>
@@ -1029,10 +1048,11 @@ function devExtra(d){const live=d.char||d.virtual,two=covers(d).length===2,rear=
   if(d.noFlash)return `<div class="wiz"><div class="wq">Đèn không nháy. Có thể bộ này là <b>bi cầu</b>, hoặc app chưa đúng loại bộ điều khiển.</div>
     <div class="row2"><button class="btn sm" data-isHL>Đây là bi cầu</button><button class="btn sm ghost" data-wiz2>Dò loại tự động</button></div></div>`;
   if(d.side==="HL"){const k=hlKeyOf(d);
-    if(d.mwiz!=null)return `<div class="wiz"><div class="wq">Thử lệnh ${d.mwiz+1}/${HL_ORDER.length}: <b>${esc(HLCMD[HL_ORDER[d.mwiz]].label)}</b><br>Bi cầu vừa nâng lên rồi hạ lại. <b>Motor có chạy không?</b></div>
+    if(d.mwiz!=null)return `<div class="wiz"><div class="wq">Thử lệnh ${d.mwiz+1}/${hlOrder(d).length}: <b>${esc(HLCMD[hlOrder(d)[d.mwiz]].label)}</b><br>Bi cầu vừa nâng lên rồi hạ lại. <b>Motor có chạy không?</b></div>
       <div class="row2"><button class="btn sm fire" data-my>Có, dùng lệnh này</button><button class="btn sm ghost" data-mn>Chưa, thử lệnh khác</button></div>
       <button class="lnk" data-mr>Gửi lại lệnh này</button> <button class="lnk" data-mc>Dừng dò</button></div>`;
-    return `<p class="hint">Lệnh motor: <b>${esc(hlLabel(d))}</b>${d.hlKey?" (bạn chọn)":""}</p><button class="btn sm ghost wide" data-mwiz ${live?"":"disabled"} style="margin-top:8px">Motor không chạy? Dò lệnh motor</button>`;}
+    const many=HL.devs().length>1?`<p class="hint" style="color:var(--amber)">Đang có ${HL.devs().length} bộ đặt là Bi cầu. Bộ nào không phải bi cầu thì đổi vai trò hoặc bấm Ngắt.</p>`:"";
+    return many+`<p class="hint">Lệnh motor: <b>${esc(hlLabel(d))}</b>${d.hlKey?" (bạn chọn)":""}</p><button class="btn sm ghost wide" data-mwiz ${live?"":"disabled"} style="margin-top:8px">Motor không chạy? Dò lệnh motor</button>`;}
   if(two&&SPLIT_OK.includes(d.profile)){const [a,b]=covers(d);
     if(d.stest)return `<div class="wiz"><div class="wq">App vừa gửi <b style="color:#ff5b4f">đỏ</b> cho cổng 1 và <b style="color:#5b8cff">xanh dương</b> cho cổng 2. Hai bên ${nm} đang thế nào?</div>
       <div class="roles"><button class="rl" data-sp="12">Trái đỏ · phải xanh</button><button class="rl" data-sp="21">Trái xanh · phải đỏ</button><button class="rl" data-sp="0">Cùng màu / không đổi</button></div></div>`;
@@ -1091,10 +1111,10 @@ function renderDevs(){
       d.split=v==="12"?{[a]:1,[c]:2}:v==="21"?{[a]:2,[c]:1}:null;saveDevPrefs();pushState(d,["pwr","look","bri"]);renderDevs();updSideNote();
       toast(d.split?"Đã tách. Giờ chỉnh bên trái / phải riêng được":"Bộ này không tách được: hai bên luôn cùng màu. Muốn độc lập cần mỗi bên một bộ điều khiển");});
     const us=q("[data-unsplit]");if(us)us.onclick=()=>{d.split=null;saveDevPrefs();pushState(d,["pwr","look","bri"]);renderDevs();updSideNote();};
-    const mw=q("[data-mwiz]");if(mw)mw.onclick=()=>{d.mPrev=d.hlKey;d.mwiz=0;d.hlKey=HL_ORDER[0];renderDevs();HL.test(d);};
+    const mw=q("[data-mwiz]");if(mw)mw.onclick=()=>{d.mPrev=d.hlKey;d.mwiz=0;d.hlKey=hlOrder(d)[0];renderDevs();HL.test(d);};
     const my=q("[data-my]");if(my){my.onclick=()=>{d.mwiz=null;saveDevPrefs();renderDevs();toast("Đã lưu lệnh motor: "+HLCMD[d.hlKey].label);};
-      q("[data-mn]").onclick=()=>{d.mwiz++;if(d.mwiz>=HL_ORDER.length){d.mwiz=null;d.hlKey=d.mPrev||null;renderDevs();return toast("Đã thử hết lệnh. Gửi ảnh mục Nhật ký cho mình");}
-        d.hlKey=HL_ORDER[d.mwiz];renderDevs();HL.test(d);};
+      q("[data-mn]").onclick=()=>{d.mwiz++;if(d.mwiz>=hlOrder(d).length){d.mwiz=null;d.hlKey=d.mPrev||null;renderDevs();return toast("Đã thử hết lệnh. Gửi ảnh mục Nhật ký cho mình");}
+        d.hlKey=hlOrder(d)[d.mwiz];renderDevs();HL.test(d);};
       q("[data-mr]").onclick=()=>HL.test(d);
       q("[data-mc]").onclick=()=>{d.mwiz=null;d.hlKey=d.mPrev||null;renderDevs();};}
   });
@@ -1153,7 +1173,7 @@ async function reconnect(d,quiet){
       if(c.properties.write||c.properties.writeWithoutResponse)d.chars.push(c);}
     d.char=pickChar(d);if(!d.char)throw new Error("không tìm thấy kênh gửi lệnh (dịch vụ thấy được: "+(await srv.getPrimaryServices().catch(()=>[])).map(x=>x.uuid.slice(4,8)).join(",")+")");d.lost=false;
     log(`${d.name}: kênh ghi ${d.chars.map(c=>c.uuid.slice(4,8)+(c.properties.writeWithoutResponse?"·nr":"")+(c.properties.notify?"·n":"")).join(", ")} → dùng ${d.char.uuid.slice(4,8)} · ${d.P.label}`);
-    d.queue.length=0;
+    d.queue.length=0;d.hlPrepped=null;
     if(d.P.hs)d.P.hs.forEach(h=>d.push("hs"+h.join(),Uint8Array.from(h)));
     for(const c of d.chars)if(c.properties.notify&&c.startNotifications){try{await withTimeout(c.startNotifications(),2000);}catch(e){}break;}
     if(needsAuth(d)){await new Promise(r=>setTimeout(r,300));d.push("auth",authFrame());d.authed=true;log(d.name+": đã gửi lệnh bắt tay 2A");}
