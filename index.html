@@ -424,7 +424,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
     <p class="hint" id="waitLine" hidden></p>
     <div id="devs"></div>
     <p class="hint">Đèn chưa chọn vai trò sẽ không nhận lệnh nào, để tránh gửi nhầm lệnh sang bi cầu.</p>
-    <p class="hint">Phiên bản app: <b>27.12-g</b></p>
+    <p class="hint">Phiên bản app: <b>27.12-h</b></p>
   </div>
   <div class="card">
     <div class="hd"><div><h2>Khoá đèn hậu</h2><p>Khi bật: đèn hậu luôn đỏ, luôn sáng (tối thiểu 20%), không chạy hiệu ứng nhiều màu. Nên để bật khi đi đường.</p></div><button class="sw" id="rearLock" aria-label="Khoá đèn hậu"></button></div>
@@ -477,8 +477,8 @@ nav button.on svg{filter:drop-shadow(0 0 6px #ff8a0090)}
 "use strict";
 /* ===== GIAO THỨC (định dạng lệnh tham khảo từ dự án mã nguồn mở elkbledom và ledble-ledlamp) ===== */
 const P = {
-  "LEDBLE-FF":{label:"LEDBLE- (loại hay đi với app LED LAMP)",w:"ffe1",on:[0x7e,0xff,4,1,0xff,0xff,0xff,0xff,0xef],off:[0x7e,0xff,4,0,0xff,0xff,0xff,0xff,0xef],color:[0x7e,0xff,5,3,"r","g","b",0xff,0xef],bri:[0x7e,0xff,1,"i",0,0xff,0xff,0xff,0xef],fx:[0x7e,0xff,3,"v",3,0xff,0xff,0xff,0xef],spd:[0x7e,0xff,2,"v",0,0xff,0xff,0xff,0xef],spdMax:100},
-  "LEDBLE-00":{label:"LEDBLE / LEDBLE-02",w:"ffe1",on:[0x7e,0,4,1,0,0,0,0,0xef],off:[0x7e,0,4,0,0,0,0xff,0,0xef],color:[0x7e,0,5,3,"r","g","b",0,0xef],bri:[0x7e,0,1,"i",0,0,0,0,0xef],fx:[0x7e,0,3,"v",3,0,0,0,0xef],spd:[0x7e,0,2,"v",0,0,0,0,0xef],spdMax:100},
+  "LEDBLE-FF":{label:"LEDBLE- (loại hay đi với app LED LAMP)",w:"ffe1",auth:true,gap:50,on:[0x7e,0xff,4,1,0xff,0xff,0xff,0xff,0xef],off:[0x7e,0xff,4,0,0xff,0xff,0xff,0xff,0xef],color:[0x7e,0xff,5,3,"r","g","b",0xff,0xef],bri:[0x7e,0xff,1,"i",0,0xff,0xff,0xff,0xef],fx:[0x7e,0xff,3,"v",3,0xff,0xff,0xff,0xef],spd:[0x7e,0xff,2,"v",0,0xff,0xff,0xff,0xef],spdMax:100},
+  "LEDBLE-00":{label:"LEDBLE / LEDBLE-02",w:"ffe1",auth:true,gap:50,on:[0x7e,0,4,1,0,0,0,0,0xef],off:[0x7e,0,4,0,0,0,0xff,0,0xef],color:[0x7e,0,5,3,"r","g","b",0,0xef],bri:[0x7e,0,1,"i",0,0,0,0,0xef],fx:[0x7e,0,3,"v",3,0,0,0,0xef],spd:[0x7e,0,2,"v",0,0,0,0,0xef],spdMax:100},
   "ELK-A":{label:"ELK-BLEDOM (kiểu 1)",w:"fff3",on:[0x7e,0,4,0xf0,0,1,0xff,0,0xef],off:[0x7e,0,4,0,0,0,0xff,0,0xef],color:[0x7e,0,5,3,"r","g","b",0,0xef],bri:[0x7e,0,1,"i",0xff,0,0xff,0,0xef],fx:[0x7e,0,3,"v",3,0,0,0,0xef],spd:[0x7e,0,2,"v",0,0,0,0,0xef],spdMax:100,mic:true},
   "ELK-B":{label:"ELK-BLEDOM (kiểu 2)",w:"fff3",on:[0x7e,4,4,0xf0,0,1,0xff,0,0xef],off:[0x7e,4,4,0,0,0,0xff,0,0xef],color:[0x7e,7,5,3,"r","g","b",10,0xef],bri:[0x7e,4,1,"i",1,0xff,2,1,0xef],fx:[0x7e,7,3,"v",3,0xff,0xff,0,0xef],spd:[0x7e,7,2,"v",0,0,0,0,0xef],spdMax:100,mic:true},
   "ELK-DOB":{label:"ELK-BLEDOB",w:"fff3",on:[0x7e,7,4,0xff,0,1,2,1,0xef],off:[0x7e,7,4,0,0,0,2,1,0xef],color:[0x7e,7,5,3,"r","g","b",10,0xef],bri:[0x7e,4,1,"i",1,0xff,2,1,0xef],fx:[0x7e,7,3,"v",3,0xff,0xff,0,0xef],spd:[0x7e,7,2,"v",0,0,0,0,0xef],spdMax:183,mic:true},
@@ -487,11 +487,14 @@ const P = {
   "MELK":{label:"MELK",w:"fff3",hs:[[0x7e,7,0x83],[0x7e,4,4]],on:[0x7e,0,4,1,0,0,0,0,0xef],off:[0x7e,0,4,0,0,0,0xff,0,0xef],color:[0x7e,0,5,3,"r","g","b",0,0xef],bri:[0x7e,4,1,"i",0xff,0,0xff,0,0xef],fx:[0x7e,5,3,"v",6,0xff,0xff,0,0xef],spd:[0x7e,4,2,"v",0xff,0xff,0xff,0,0xef],spdMax:100,mic:true},
   "MELK-OA21":{label:"Dải từng bóng (MELK-OA21 / STRIP)",w:"fff3",hs:[[0x7e,7,0x83],[0x7e,4,4]],on:[0x7e,4,4,0xf0,0,1,0xff,0,0xef],off:[0x7e,4,4,0,0,0,0xff,0,0xef],color:[0x7e,0,5,3,"r","g","b",0,0xef],bri:[0x7e,4,1,"i",1,0xff,0xff,0,0xef],fx:[0x7e,5,3,"v",6,0xff,0xff,0,0xef],spd:[0x7e,4,2,"v",0xff,0xff,0xff,0,0xef],spdMax:100},
   "LED-":{label:"LED- / JACKYLED",w:"ffe1",on:[0x7e,4,4,1,0xff,0xff,0xff,0,0xef],off:[0x7e,4,4,0,0,0,0,0,0xef],color:[0x7e,7,5,3,"r","b","g",0,0xef],bri:[0x7e,4,1,"i",0xff,0xff,0xff,0,0xef],fx:[0x7e,5,3,"v",3,0xff,0xff,0,0xef],spd:[0x7e,0,2,"v",0,0,0,0,0xef],spdMax:100},
-  "LEDCAR":{label:"LEDCAR / LEDDMX (kiểu 7B)",w:"ffe1",on:[0x7b,4,4,1,0xff,0xff,0xff,0xff,0xbf],off:[0x7b,4,4,0,0xff,0xff,0xff,0xff,0xbf],color:[0x7b,0xff,7,"r","g","b",0xff,0xff,0xbf],bri:[0x7b,1,"i",1,0xff,0xff,0xff,0xff,0xbf],fx:[0x7b,0xff,0x13,"v",0xff,0xff,0xff,0xff,0xbf],spdMax:100},
+  "LEDCAR-02":{label:"LEDCAR-02 / LEDDMX-02 (7B rút gọn)",w:"ffe1",auth:true,gap:50,on:[0x7b,4,1,0xff,0xff,0xff,0xff,0xff,0xbf],off:[0x7b,4,0,0xff,0xff,0xff,0xff,0xff,0xbf],color:[0x7b,7,"r","g","b",0,0xff,0xff,0xbf],bri:[0x7b,1,"i",0,0xff,0xff,0xff,0xff,0xbf],fx:[0x7b,3,"v",0xff,0xff,0xff,0xff,0xff,0xbf],spd:[0x7b,2,"v",0,0xff,0xff,0xff,0xff,0xbf],spdMax:100,dmxFx:true},
+  "LEDCAR-01":{label:"LEDCAR-01 (7B FF)",w:"ffe1",auth:true,gap:50,on:[0x7b,0xff,4,1,0xff,0xff,0xff,0xff,0xbf],off:[0x7b,0xff,4,0,0xff,0xff,0xff,0xff,0xbf],color:[0x7b,0xff,7,"r","g","b",0,0xff,0xbf],bri:[0x7b,0xff,1,"j","i",0,0xff,0xff,0xbf],fx:[0x7b,0xff,3,"v",0xff,0xff,0xff,0xff,0xbf],spd:[0x7b,0xff,2,"v",0xff,0,0xff,0xff,0xbf],spdMax:100,dmxFx:true},
+  "LEDDMX":{label:"LEDDMX-00/01/03 (7B FF)",w:"ffe1",auth:true,gap:50,on:[0x7b,4,4,1,0xff,0xff,0xff,0xff,0xbf],off:[0x7b,4,4,0,0xff,0xff,0xff,0xff,0xbf],color:[0x7b,0xff,7,"r","g","b",0,0xff,0xbf],bri:[0x7b,0xff,1,"j","i",0,0xff,0xff,0xbf],fx:[0x7b,0xff,3,"v",0xff,0xff,0xff,0xff,0xbf],spd:[0x7b,0xff,2,"v",0xff,0,0xff,0xff,0xbf],spdMax:100,dmxFx:true},
+  "LEDLIKE":{label:"LEDLIKE (app LED LIKE)",w:"ffe1",gap:50,on:[0x70,1,1,0xff,0xff,0xff,0xff,0xff,0x0f],off:[0x70,1,0,0xff,0xff,0xff,0xff,0xff,0x0f],color:[0x70,2,"y",0xff,0xff,0xff,0xff,0xff,0x0f],bri:[0x70,2,"i",0xff,0xff,0xff,0xff,0xff,0x0f],fx:[0x70,0xff,"v",0xff,0xff,0xff,0xff,0xff,0x0f],spd:[0x70,3,"v",0xff,0xff,0xff,0xff,0xff,0x0f],spdMax:100},
   "XROCKER":{label:"Kiểu 7B thứ 2 (XROCKER)",w:"ffe1",on:[0x7b,0xff,4,1,0xff,0xff,0xff,0xff,0xbf],off:[0x7b,0xff,4,0,0xff,0xff,0xff,0xff,0xbf],color:[0x7b,0xff,5,3,"r","g","b",0xff,0xbf],bri:[0x7b,4,1,"i",0xff,0xff,0xff,0xff,0xbf],fx:[0x7b,0xff,3,"v",3,0xff,0xff,0xff,0xbf],spd:[0x7b,0xff,2,"v",0xff,0xff,0xff,0xff,0xbf],spdMax:100}
 };
-const DETECT=[["LEDCAR","LEDCAR"],["LEDDMX","LEDCAR"],["LEDPHO","LEDCAR"],["LEDBLE-02","LEDBLE-00"],["LEDBLE-","LEDBLE-FF"],["LEDBLE","LEDBLE-00"],["ELK-BLEDOB","ELK-DOB"],["ELK-BLEDDM","ELK-DDM"],["ELK-BLEDOM","ELK-A"],["ELK-BLE","ELK-BLE"],["MELK-OA21","MELK-OA21"],["MELK","MELK"],["LED-","LED-"],["JACKYLED","LED-"],["XROCKER","XROCKER"],["ELK","ELK-A"]];
-const APP_VER="27.12-g";
+const DETECT=[["LEDCAR-02","LEDCAR-02"],["LEDDMX-02","LEDCAR-02"],["LEDDMX-04","LEDCAR-02"],["LEDCAR-01","LEDCAR-01"],["LEDCAR-00","LEDBLE-FF"],["LEDCAR","LEDCAR-02"],["LEDDMX","LEDDMX"],["LEDLIKE","LEDLIKE"],["LEDBLE-02","LEDBLE-00"],["LEDBLE-","LEDBLE-FF"],["LEDBLE","LEDBLE-00"],["ELK-BLEDOB","ELK-DOB"],["ELK-BLEDDM","ELK-DDM"],["ELK-BLEDOM","ELK-A"],["ELK-BLE","ELK-BLE"],["MELK-OA21","MELK-OA21"],["MELK","MELK"],["LED-","LED-"],["JACKYLED","LED-"],["XROCKER","XROCKER"],["ELK","ELK-A"]];
+const APP_VER="27.12-h";
 const OPT_SERVICES=[0xfff0,0xffe0,0xffd0,0xffd5,0xffe5,0xff00,0xae00,0xae30,0xffb0,0xffa0,0xff10,0xfee7]
   .map(n=>"0000"+n.toString(16).padStart(4,"0")+"-0000-1000-8000-00805f9b34fb"); // dạng chữ đầy đủ: Bluefy không đọc được dạng số
 const NAME_PREFIX=["LEDBLE","ELK","MELK","LED","BLE","JACKYLED","XROCKER","Triones","QHM","BJ_LED","SP"];
@@ -559,7 +562,7 @@ const hex2rgb=h=>{h=h.replace("#","");if(h.length===3)h=[...h].map(c=>c+c).join(
 const rgb2hex=a=>"#"+a.map(x=>Math.round(x).toString(16).padStart(2,"0")).join("");
 const hex=a=>[...a].map(x=>x.toString(16).padStart(2,"0")).join(" ");
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
-const fill=(t,v)=>Uint8Array.from(t.map(x=>typeof x==="number"?x:clamp(Math.round(v[x]??0),0,255)));
+const fill=(t,v)=>Uint8Array.from(t.map(x=>typeof x==="number"?x:clamp(Math.round(x==="j"?(v.i??0)*32/100:x==="y"?((v.r??0)+(v.g??0)+(v.b??0))/7.65:(v[x]??0)),0,255)));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function log(m){const el=$("#log");const t=new Date().toLocaleTimeString("vi-VN",{hour12:false});el.textContent=`${t}  ${m}\n`+el.textContent.slice(0,6000);}
 let toastT;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),2600);}
@@ -580,12 +583,12 @@ class Dev{
     if(this.busy)return;this.busy=true;
     try{while(this.queue.length){const{bytes,key}=this.queue.shift();
       if(!/^(turn|music)/.test(key))log(`${this.name} → ${hex(bytes)}`);
-      const gap=30-(performance.now()-this.lastW);if(gap>0)await new Promise(r=>setTimeout(r,gap)); // không ghi dồn dập
+      const gap=(this.P?.gap||30)-(performance.now()-this.lastW);if(gap>0)await new Promise(r=>setTimeout(r,gap)); // không ghi dồn dập
       this.lastW=performance.now();
       if(this.virtual)continue;
       if(!this.char){this.queue.length=0;break;}
-      try{if(this.char.properties.writeWithoutResponse&&this.char.writeValueWithoutResponse)await this.char.writeValueWithoutResponse(bytes);
-        else if(this.char.writeValueWithResponse)await this.char.writeValueWithResponse(bytes);else await this.char.writeValue(bytes);}
+      try{const c=this.char,wr=c.properties.writeWithoutResponse&&c.writeValueWithoutResponse?c.writeValueWithoutResponse(bytes):c.writeValueWithResponse?c.writeValueWithResponse(bytes):c.writeValue(bytes);
+        await withTimeout(wr,1500);}
       catch(e){log(`Lỗi gửi ${this.name}: ${e.message}`);}
     }}finally{this.busy=false;}
   }
@@ -964,12 +967,13 @@ function onDeviceReady(){clearTimeout(readyT);readyT=setTimeout(()=>{
   else if(HL.st.home!=null&&HL.devs().length)HL.send(HL.st.home,true);},900);}
 
 /* ===== KẾT NỐI ===== */
-const WIZ=["LEDCAR","LEDBLE-FF","LEDBLE-00","ELK-A","ELK-B","ELK-DOB","ELK-DDM","ELK-BLE","MELK","LED-","XROCKER","MELK-OA21"];
+const WIZ_ALL=["LEDCAR-02","LEDCAR-01","LEDDMX","LEDBLE-FF","LEDBLE-00","ELK-A","ELK-B","ELK-DOB","ELK-DDM","ELK-BLE","MELK","LED-","XROCKER","MELK-OA21"];
+let WIZ=WIZ_ALL;
 const ROLE_OPTS=[["","Chưa chọn"],["LR","Demi trước · cả hai bên"],["L","Demi trước · trái"],["R","Demi trước · phải"],["BLR","Đèn hậu · cả hai bên"],["BL","Đèn hậu · trái"],["BR","Đèn hậu · phải"],["HL","Bi cầu (nâng/hạ)"]];
 const roleGrp=v=>!v?"":v==="HL"?"H":v[0]==="B"?"B":"F";
 
 const wizCol=d=>covers(d).some(isRear)?{r:255,g:0,b:0}:{r:0,g:255,b:0};
-function wizSend(d){d.char=d.chars?.length?pickChar(d):d.char;d.push("pwr",Uint8Array.from(d.P.on));d.push("wz",fill(d.P.color,wizCol(d)));if(d.P.bri)d.push("bri",fill(d.P.bri,{i:100}));}
+function wizSend(d){d.char=d.chars?.length?pickChar(d):d.char;if(!d.authed||d.P.auth){d.push("auth",authFrame());d.authed=true;}d.push("pwr",Uint8Array.from(d.P.on));d.push("wz",fill(d.P.color,wizCol(d)));if(d.P.bri)d.push("bri",fill(d.P.bri,{i:100}));}
 function setProfile(d,k,manual){d.profile=k;d.manual=manual;if(d.chars?.length)d.char=pickChar(d);saveDevPrefs();}
 function renderDevs(){
   $("#devs").innerHTML=devices.length?devices.map(d=>{
@@ -1004,7 +1008,7 @@ function renderDevs(){
     q("[data-x]").onclick=()=>disconnect(d);
     const re=q("[data-re]");if(re)re.onclick=()=>{d.lost=false;d.tries=0;renderDevs();reconnect(d).then(ok=>{if(!ok)retry(d,1);});};
     q("[data-forget]").onclick=()=>{const m=store.get("devprefs2",{});delete m[devKey(d)];store.set("devprefs2",m);try{d.bt?.forget?.();}catch(e){}disconnect(d);toast("Đã quên "+d.name);};
-    const wb=q("[data-wiz]");if(wb)wb.onclick=()=>{d.wizPrev=d.profile;d.wiz=0;setProfile(d,WIZ[0],false);wizSend(d);renderDevs();};
+    const wb=q("[data-wiz]");if(wb)wb.onclick=()=>{d.wizPrev=d.profile;WIZ=[detect(d.name),...WIZ_ALL.filter(k=>k!==detect(d.name))];d.wiz=0;setProfile(d,WIZ[0],false);wizSend(d);renderDevs();};
     const wy=q("[data-wy]");if(wy){wy.onclick=()=>{d.wiz=null;setProfile(d,d.profile,true);pushState(d,["pwr","look","bri"]);renderDevs();toast("Đã lưu loại "+d.P.label);};
       q("[data-wn]").onclick=()=>{d.push("wz",fill(d.P.color,{r:0,g:0,b:0}));d.wiz++;if(d.wiz>=WIZ.length){d.wiz=null;setProfile(d,d.wizPrev||d.profile,d.manual);renderDevs();return toast("Đã thử hết các loại. Gửi ảnh mục Nhật ký cho mình");}
         setProfile(d,WIZ[d.wiz],false);setTimeout(()=>wizSend(d),120);renderDevs();};
@@ -1057,6 +1061,8 @@ function retry(d,n){if(!devices.includes(d)||d.char)return;if(n===1&&d.retrying)
   setTimeout(async()=>{if(!devices.includes(d)||d.char){d.retrying=false;d.tries=0;return;}
     if(await reconnect(d,true)){d.retrying=false;d.tries=0;renderDevs();}else retry(d,n+1);},n*1500);}
 const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error("hết thời gian chờ")),ms))]);
+const needsAuth=d=>/^(LEDBLE|LEDDMX|LEDCAR|LED[_ ]BLE)/i.test(d.name)||!!d.P.auth;
+function authFrame(now=new Date()){const wd=now.getDay()||7;return Uint8Array.from([0x2a,2,0xa1,0x23,0x45,0x67,((wd<<5)|now.getHours())&255,now.getMinutes(),0xaf]);}
 function pickChar(d){const cs=d.chars||[],u=c=>c.uuid.slice(4,8);
   return cs.find(c=>u(c)===d.P.w)||cs.find(c=>u(c)==="fff3"||u(c)==="ffe1")||cs[0]||null;}
 async function reconnect(d,quiet){
@@ -1064,9 +1070,12 @@ async function reconnect(d,quiet){
     for(const s of await srv.getPrimaryServices())for(const c of await s.getCharacteristics()){const u=c.uuid.slice(4,8);
       if(c.properties.write||c.properties.writeWithoutResponse)d.chars.push(c);}
     d.char=pickChar(d);if(!d.char)throw new Error("không tìm thấy kênh gửi lệnh (dịch vụ thấy được: "+(await srv.getPrimaryServices().catch(()=>[])).map(x=>x.uuid.slice(4,8)).join(",")+")");d.lost=false;
-    log(`${d.name}: kênh ${d.char.uuid.slice(4,8)} · ${d.P.label}`);
+    log(`${d.name}: kênh ghi ${d.chars.map(c=>c.uuid.slice(4,8)+(c.properties.writeWithoutResponse?"·nr":"")+(c.properties.notify?"·n":"")).join(", ")} → dùng ${d.char.uuid.slice(4,8)} · ${d.P.label}`);
+    d.queue.length=0;
     if(d.P.hs)d.P.hs.forEach(h=>d.push("hs"+h.join(),Uint8Array.from(h)));
-    d.queue.length=0;renderDevs();saveDevPrefs();toast("Đã kết nối "+d.name);if(d.side)onDeviceReady();return true;
+    for(const c of d.chars)if(c.properties.notify&&c.startNotifications){try{await withTimeout(c.startNotifications(),2000);}catch(e){}break;}
+    if(needsAuth(d)){await new Promise(r=>setTimeout(r,300));d.push("auth",authFrame());d.authed=true;log(d.name+": đã gửi lệnh bắt tay 2A");}
+    renderDevs();saveDevPrefs();toast("Đã kết nối "+d.name);if(d.side)onDeviceReady();return true;
   }catch(e){log("Lỗi kết nối "+d.name+": "+e.message);if(!quiet)toast("Đèn chưa trả lời. Đang tự thử lại… Nhớ tắt hẳn app LED LAMP / LED LIKE");try{d.bt.gatt.connected&&d.bt.gatt.disconnect();}catch(_){}renderDevs();return false;}
 }
 function disconnect(d){if(d.bt&&waiting.has(d.bt.id)){clearTimeout(waiting.get(d.bt.id).t);waiting.delete(d.bt.id);updWait();}const i=devices.indexOf(d);if(i>=0)devices.splice(i,1);try{d.bt?.gatt?.connected&&d.bt.gatt.disconnect();}catch(e){}renderDevs();}
