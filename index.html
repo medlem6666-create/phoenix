@@ -468,7 +468,21 @@ const P = {
   "XROCKER":{label:"XROCKER",w:"ffe1",on:[0x7b,0xff,4,1,0xff,0xff,0xff,0xff,0xbf],off:[0x7b,0xff,4,0,0xff,0xff,0xff,0xff,0xbf],color:[0x7b,0xff,5,3,"r","g","b",0xff,0xbf],bri:[0x7b,4,1,"i",0xff,0xff,0xff,0xff,0xbf],fx:[0x7b,0xff,3,"v",3,0xff,0xff,0xff,0xbf],spd:[0x7b,0xff,2,"v",0xff,0xff,0xff,0xff,0xbf],spdMax:100}
 };
 const DETECT=[["LEDBLE-02","LEDBLE-00"],["LEDBLE-","LEDBLE-FF"],["LEDBLE","LEDBLE-00"],["ELK-BLEDOB","ELK-DOB"],["ELK-BLEDDM","ELK-DDM"],["ELK-BLEDOM","ELK-A"],["ELK-BLE","ELK-BLE"],["MELK-OA21","MELK-OA21"],["MELK","MELK"],["LED-","LED-"],["JACKYLED","LED-"],["XROCKER","XROCKER"],["ELK","ELK-A"]];
-const OPT_SERVICES=[0xfff0,0xffe0,0xffd0,0xffd5,0xffe5,0xff00,0xae00,0xae30,0xffb0,0xffa0,0xff10,0xfee7];
+const OPT_SERVICES=[0xfff0,0xffe0,0xffd0,0xffd5,0xffe5,0xff00,0xae00,0xae30,0xffb0,0xffa0,0xff10,0xfee7]
+  .map(n=>"0000"+n.toString(16).padStart(4,"0")+"-0000-1000-8000-00805f9b34fb"); // dạng chữ đầy đủ: Bluefy không đọc được dạng số
+const NAME_PREFIX=["LEDBLE","ELK","MELK","LED","BLE","JACKYLED","XROCKER","Triones","QHM","BJ_LED","SP"];
+async function pickDevice(){ // thử lần lượt 3 kiểu yêu cầu, vì mỗi trình duyệt Bluetooth hiểu một kiểu
+  const tries=[{acceptAllDevices:true,optionalServices:OPT_SERVICES},
+    {filters:NAME_PREFIX.map(p=>({namePrefix:p})),optionalServices:OPT_SERVICES},
+    {acceptAllDevices:true}];
+  let last;
+  for(const [i,o] of tries.entries()){
+    try{return await navigator.bluetooth.requestDevice(o);}
+    catch(e){last=e;if(e.name==="NotFoundError")throw e; // người dùng bấm Huỷ hoặc không thấy thiết bị: dừng, không thử tiếp
+      log(`Kiểu tìm ${i+1} bị từ chối: ${e.name} ${e.message}`);}
+  }
+  throw last;
+}
 const MIC={on:[0x7e,4,7,1,0xff,0xff,0xff,0,0xef],off:[0x7e,4,7,0,0xff,0xff,0xff,0,0xef],sens:[0x7e,4,6,"v",0xff,0xff,0xff,0,0xef]};
 const RAINBOW=["#f00","#0f0","#00f","#ff0","#0ff","#f0f","#fff"];
 const FX_GROUPS=[
@@ -940,7 +954,7 @@ function applyDevPrefs(d){const m=store.get("devprefs2",{})[devKey(d)];if(m){d.s
   if(!d.side)setTimeout(()=>{go("dev");toast("Chọn \"Đèn này điều khiển\" cho "+d.name+" trước khi dùng");},300);}
 async function connect(){
   if(!navigator.bluetooth)return toast("Trình duyệt này không có Bluetooth. Xem hướng dẫn ở đầu trang.");
-  let bt;try{bt=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:OPT_SERVICES});}
+  let bt;try{bt=await pickDevice();}
   catch(e){if(e.name!=="NotFoundError")toast(e.message);return;}
   await addBt(bt);
 }
