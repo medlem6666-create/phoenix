@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Phoenix Garage LED Control</title>
+<meta name="claude:search" content="Ứng dụng điều khiển đèn demi trước, đèn hậu và đèn bi cầu xe máy qua Bluetooth của Phoenix Garage, thay cho app LED LAMP. Chọn màu, độ sáng, hiệu ứng và hiệu ứng đuổi màu cho từng bên, nháy xi nhan theo nhịp, nháy theo nhạc, màn chào khởi động, nâng hạ bi cầu có nút SET. Giao diện tối màu lửa với logo phượng hoàng và hình đầu đèn sáng theo thời gian thực.">
+<meta name="color-scheme" content="dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ===== Hệ thống thiết kế: 1 bộ màu, 1 khuôn thẻ, 1 khuôn điều khiển ===== */
+:root{--bg:#0c0a09;--s1:#161210;--s2:#201a16;--s3:#2a221c;--line:#30271f;--ink:#f7efe6;--mute:#a3968a;
+  --fire:#ff5a1f;--amber:#ffb03a;--gold:#ffd47a;--ok:#3ddc84;--bad:#ff5b4f;--r:20px;--r2:14px;--gap:12px;color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Be Vietnam Pro",-apple-system,system-ui,sans-serif;overflow-x:clip}
+body{padding:env(safe-area-inset-top) 0 calc(86px + env(safe-area-inset-bottom));background:radial-gradient(130% 55% at 50% -12%,#3d1806 0,#0c0a09 62%) fixed}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+[hidden]{display:none!important}
+.wrap{max-width:560px;margin:0 auto;padding:8px 16px 0}
+.tab{display:none}.tab.on{display:block;animation:fade .22s}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}}
+
+/* thẻ */
+.card{background:var(--s1);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:var(--gap)}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.hd h2{font-size:17px;font-weight:700;margin:0;line-height:1.3}
+.hd p,.sub{margin:2px 0 0;font-size:13.5px;color:var(--mute);line-height:1.45}
+.hint{font-size:13px;color:var(--mute);margin:10px 0 0;line-height:1.5}
+.lbl{font-size:12.5px;color:var(--mute);font-weight:600;margin:0 2px 8px}
+
+/* nút */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line);background:var(--s2);padding:0 16px;border-radius:var(--r2);font-weight:600;font-size:15.5px;min-height:48px}
+.btn.fire{background:linear-gradient(135deg,var(--fire),var(--amber));color:#1c0b00;border:0;box-shadow:0 6px 18px #ff5a1f38}
+.btn.ghost{background:transparent}
+.btn.bad{color:var(--bad)}
+.btn.sm{min-height:40px;font-size:14px;padding:0 12px;border-radius:12px}
+.btn:disabled{opacity:.35}
+.btn svg{width:20px;height:20px;flex:none}
+.wide{width:100%}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stack>*+*{margin-top:10px}
+
+/* khuôn điều khiển: tên trái – giá trị phải – thanh trượt dưới */
+.ctl+.ctl{margin-top:14px}
+.ctl .row{display:flex;justify-content:space-between;align-items:baseline;font-size:14.5px;font-weight:600}
+.ctl output{color:var(--amber);font-variant-numeric:tabular-nums}
+.ctl .ends{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:-2px}
+.ctl p{margin:2px 0 0;font-size:12.5px;color:var(--mute)}
+input[type=range]{width:100%;accent-color:var(--fire);height:34px;margin:2px 0 0}
+select,input[type=text],input[type=number]{width:100%;background:var(--s2);border:1px solid var(--line);border-radius:12px;padding:0 12px;height:48px;font-size:16px}
+input[type=color]{width:100%;height:48px;border:1px solid var(--line);border-radius:12px;background:var(--s2);padding:4px}
+
+/* công tắc */
+.sw{position:relative;width:58px;height:34px;border-radius:20px;background:#3a2f27;border:0;flex:none;transition:.2s}
+.sw::after{content:"";position:absolute;top:4px;left:4px;width:26px;height:26px;border-radius:50%;background:#fff;transition:.2s}
+.sw.on{background:var(--ok)}.sw.on::after{left:28px}
+.tg{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.tg:first-of-type{border-top:0}
+.tg b{display:block;font-size:14.5px}.tg small{display:block;color:var(--mute);font-size:12.5px;font-weight:400}
+
+/* thanh chọn (segmented) */
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px;background:var(--s1);border:1px solid var(--line);border-radius:16px;padding:4px}
+.seg button{border:0;background:transparent;border-radius:12px;min-height:42px;font-weight:600;font-size:14px;color:var(--mute);padding:0 4px;line-height:1.2}
+.seg button.on{background:var(--s3);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--fire)}
+
+details{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+details.flat{border:0;margin:0;padding:0}
+summary{font-weight:600;cursor:pointer;color:var(--amber);list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:32px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-size:22px;line-height:1;color:var(--mute)}
+details[open]>summary::after{content:"–"}
+.warn{background:#2b130d;border:1px solid #5f281b;color:#ffb8ab;border-radius:12px;padding:10px 12px;font-size:13.5px;margin-top:12px}
+.warn b{color:#ffd2c9}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0 0 14px}
+.steps li{counter-increment:s;display:flex;gap:10px;align-items:flex-start;font-size:14px;margin:8px 0}
+.steps li::before{content:counter(s);flex:none;width:24px;height:24px;border-radius:50%;background:var(--s2);border:1px solid var(--fire);color:var(--amber);font-size:12.5px;font-weight:700;display:grid;place-items:center}
+.empty{text-align:center;color:var(--mute);font-size:14px;padding:12px 0 2px;margin:0}
+.toast{position:fixed;left:50%;bottom:104px;transform:translate(-50%,10px);background:#2b2219;border:1px solid #4a3a2a;padding:11px 16px;border-radius:14px;font-size:14px;opacity:0;transition:.25s;z-index:20;pointer-events:none;width:max-content;max-width:88vw;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- ===== ĐẦU TRANG ===== -->
+<style>
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 2px 12px}
+.brand{display:flex;align-items:center;gap:12px}
+.brand small{display:block;font-size:11.5px;color:var(--gold);font-weight:700;letter-spacing:1.2px}
+.brand b{display:block;font-size:24px;line-height:1.15;font-weight:800;background:linear-gradient(90deg,#fff3d6,#ffb03a 55%,#ff5a1f);-webkit-background-clip:text;background-clip:text;color:transparent}
+.conn{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--s1);border-radius:30px;padding:0 14px;min-height:40px;font-size:13px;font-weight:600;white-space:nowrap}
+.conn i{width:9px;height:9px;border-radius:50%;background:var(--bad);box-shadow:0 0 8px var(--bad)}
+.conn.ok i{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.nobt{background:#2a1708;border:1px solid #6b3b12;border-radius:var(--r2);padding:12px 14px;margin:0 0 var(--gap);font-size:13.5px}
+.nobt b{color:var(--amber)}
+</style>
+<header>
+  <div class="brand">
+    <div><small>PHOENIX GARAGE</small><b>LED Control</b></div>
+  </div>
+  <button class="conn" id="connPill"><i></i><span>Chưa kết nối</span></button>
+</header>
+<div class="nobt" id="noBt" hidden></div>
+
+<!-- ===== HÌNH ĐẦU ĐÈN ===== -->
+<style>
+.hero{background:linear-gradient(180deg,#120e0c,#0a0807);border:1px solid var(--line);border-radius:var(--r);padding:8px 8px 12px;margin-bottom:var(--gap);overflow:hidden}
+.hero>svg{width:100%;height:auto;display:block}
+.hrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 8px 0}
+.status{font-size:13.5px;color:var(--mute);line-height:1.35}
+.status b{color:var(--ink)}
+.side{margin-bottom:var(--gap)}
+</style>
+<div class="hero">
+  <svg viewBox="0 0 400 226" id="bike" aria-label="Xem trước đầu đèn với hai dải demi">
+    <defs>
+      <linearGradient id="body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#18181b"/><stop offset="1" stop-color="#0b0b0d"/></linearGradient>
+      <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1d222b"/><stop offset=".5" stop-color="#0e1117"/><stop offset="1" stop-color="#181c24"/></linearGradient>
+      <radialGradient id="lens" cx=".45" cy=".42" r=".62"><stop offset="0" stop-color="#ffffff"/><stop offset=".3" stop-color="#e9f1ff"/><stop offset=".6" stop-color="#9fc0ff"/><stop offset="1" stop-color="#1b2433"/></radialGradient>
+      <radialGradient id="beam" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#dfe9ff" stop-opacity=".35"/><stop offset="1" stop-color="#dfe9ff" stop-opacity="0"/></radialGradient>
+      <linearGradient id="lip" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#555" stop-opacity="0"/><stop offset=".5" stop-color="#9aa3b2"/><stop offset="1" stop-color="#555" stop-opacity=".2"/></linearGradient>
+      <filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3.2"/></filter>
+    </defs>
+    <path d="M128 0 L272 0 L252 70 L148 70 Z" fill="#0f1013" stroke="#1d1e22"/>
+    <path d="M16 118 Q40 70 66 58 L200 64 L334 58 Q360 70 384 118 L372 160 Q300 205 222 214 L200 226 L178 214 Q100 205 28 160 Z" fill="url(#body)" stroke="#1f2024"/>
+    <g id="sideL"></g>
+    <g id="sideR" transform="translate(400,0) scale(-1,1)"></g>
+    <text x="12" y="18" fill="#7d7066" font-size="12" font-weight="600" font-family="Be Vietnam Pro,sans-serif">Đèn trước</text>
+  </svg>
+  <svg viewBox="0 0 400 100" id="tail" aria-label="Xem trước đèn hậu" style="margin-top:2px">
+    <path d="M34 82 Q52 34 118 20 L200 15 L282 20 Q348 34 366 82 L336 98 L64 98 Z" fill="url(#body)" stroke="#1f2024"/>
+    <g id="rearL"></g>
+    <g id="rearR" transform="translate(400,0) scale(-1,1)"></g>
+    <rect x="174" y="68" width="52" height="24" rx="3" fill="#0a0a0a" stroke="#333"/>
+    <text x="12" y="16" fill="#7d7066" font-size="12" font-weight="600" font-family="Be Vietnam Pro,sans-serif">Đèn hậu</text>
+  </svg>
+  <div class="hrow">
+    <div class="status" id="status">—</div>
+    <button class="btn sm" id="showQuick" style="flex:none"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>Màn chào</button>
+  </div>
+</div>
+
+<div class="side" id="sideBox">
+  <div class="lbl sideLbl">Chọn đèn</div>
+  <div class="seg" id="zone">
+    <button data-z="F" class="on">Đèn trước</button>
+    <button data-z="B">Đèn hậu</button>
+    <button data-z="FB">Trước + sau</button>
+  </div>
+  <div class="seg" id="side" style="margin-top:6px">
+    <button data-t="L">Bên trái</button>
+    <button data-t="LR" class="on">Cả hai bên</button>
+    <button data-t="R">Bên phải</button>
+  </div>
+</div>
+
+<!-- ===== TAB DEMI ===== -->
+<style>
+.wheel{position:relative;width:min(232px,66vw);aspect-ratio:1;margin:2px auto 14px;touch-action:none}
+.wheel canvas{width:100%;height:100%;border-radius:50%;box-shadow:0 0 0 6px var(--s2),0 10px 40px #0009}
+.knob{position:absolute;width:28px;height:28px;border-radius:50%;border:4px solid #fff;box-shadow:0 2px 8px #000a;transform:translate(-50%,-50%);pointer-events:none}
+.pal{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.pal button{border:1px solid var(--line);background:var(--s2);border-radius:var(--r2);padding:10px 4px 8px;font-size:12.5px;display:flex;flex-direction:column;align-items:center;gap:6px;min-height:68px}
+.pal i{width:24px;height:24px;border-radius:50%;box-shadow:0 0 12px var(--c)}
+.pal button.on{box-shadow:inset 0 0 0 2px var(--amber)}
+.scene{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);background:var(--s2);border-radius:var(--r2);padding:10px 12px;margin-top:10px}
+.scene .pv{display:flex;gap:5px;margin-top:4px}.scene .pv i{width:16px;height:16px;border-radius:50%}
+.rowin{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+</style>
+<section class="tab on" id="t-color">
+  <div class="card">
+    <div class="hd"><div><h2>Màu đèn</h2><p id="pwTxt">Đang bật</p></div><button class="sw on" id="pw" aria-label="Bật tắt đèn"></button></div>
+    <div class="wheel" id="wheel"><canvas width="480" height="480"></canvas><div class="knob" id="knob"></div></div>
+    <div class="pal" id="pal"></div>
+  </div>
+  <div class="card">
+    <div class="ctl">
+      <div class="row"><span>Độ sáng</span><output id="briO">100%</output></div>
+      <input type="range" id="bri" min="1" max="100" value="100" aria-label="Độ sáng">
+      <div class="ends"><span>Tối</span><span>Sáng</span></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="hd"><div><h2>Kiểu đèn yêu thích</h2><p>Lưu màu và hiệu ứng đang dùng để bật lại nhanh.</p></div></div>
+    <div class="rowin"><input type="text" id="sceneName" placeholder="Ví dụ: Đi đêm"><button class="btn fire" id="sceneSave">Lưu</button></div>
+    <div id="scenes"></div>
+  </div>
+</section>
+
+<!-- ===== TAB HIỆU ỨNG ===== -->
+<style>
+.fxseg{margin-bottom:var(--gap)}
+.fxp{display:none}.fxp.on{display:block}
+.fxg h3{font-size:13.5px;color:var(--amber);margin:16px 2px 8px;font-weight:700}
+.fxg h3:first-child{margin-top:0}
+.fxs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.fx{display:flex;align-items:center;gap:10px;text-align:left;border:1px solid var(--line);background:var(--s2);border-radius:var(--r2);padding:0 12px;font-size:14px;min-height:50px}
+.fx i{width:28px;height:12px;border-radius:7px;flex:none}
+.fx.on{box-shadow:inset 0 0 0 2px var(--fire);background:#2b1a10}
+.fam{border:1px solid var(--line);border-radius:var(--r2);background:var(--s2);padding:0 12px;margin-top:8px}
+.fam summary{color:var(--ink);min-height:50px;gap:10px}
+.fam summary span{display:flex;align-items:center;gap:10px}
+.fam summary i{width:28px;height:12px;border-radius:7px}
+.fam summary small{color:var(--mute);font-weight:500;font-size:12.5px}
+.chips{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;padding:4px 0 12px}
+.chips .fx{justify-content:center;padding:0;min-height:40px;font-weight:600;font-size:13.5px;border-radius:10px;background:var(--s1)}
+.mic{display:grid;place-items:center;margin:4px auto 10px;width:124px;height:124px;border-radius:50%;border:0;background:var(--s2);box-shadow:0 0 0 8px #ff5a1f14}
+.mic svg{width:50px;height:50px;color:var(--amber)}
+.mic.on{background:linear-gradient(135deg,var(--fire),var(--amber))}.mic.on svg{color:#1c0b00}
+.meter{height:10px;border-radius:6px;background:var(--s2);overflow:hidden;margin:2px 0 14px}
+.meter div{height:100%;width:0;background:linear-gradient(90deg,var(--fire),var(--amber))}
+.modes{display:grid;gap:8px}
+.mode{display:block;text-align:left;border:1px solid var(--line);background:var(--s2);border-radius:var(--r2);padding:12px}
+.mode b{display:block;font-size:14.5px}.mode span{font-size:12.5px;color:var(--mute)}
+.mode.on{box-shadow:inset 0 0 0 2px var(--fire)}
+</style>
+<section class="tab" id="t-fx">
+  <div class="seg fxseg" id="fxSeg">
+    <button data-p="basic" class="on">Cơ bản</button><button data-p="chase">Đuổi màu</button><button data-p="music">Theo nhạc</button><button data-p="show">Màn chào</button>
+  </div>
+
+  <div class="card" id="spdCard">
+    <div class="ctl">
+      <div class="row"><span>Tốc độ hiệu ứng</span><output id="spdO">60</output></div>
+      <input type="range" id="spd" min="0" max="100" value="60" aria-label="Tốc độ">
+      <div class="ends"><span>Chậm</span><span>Nhanh</span></div>
+    </div>
+  </div>
+
+  <div class="fxp on" data-p="basic">
+    <div class="card">
+      <div class="hd"><div><h2>Hiệu ứng cơ bản</h2><p>Chạy được trên mọi bộ điều khiển. Cả dải đổi màu cùng lúc.</p></div></div>
+      <div class="fxg" id="fxg"></div>
+      <details><summary>Nhập mã hiệu ứng (nâng cao)</summary>
+        <p class="hint">Dùng khi bộ điều khiển có bảng hiệu ứng khác. Mã từ 0 đến 255.</p>
+        <div class="rowin" style="margin-top:10px"><input type="number" id="fxCode" min="0" max="255" placeholder="Ví dụ 135"><button class="btn" id="fxCodeBtn">Gửi mã</button></div>
+      </details>
+    </div>
+  </div>
+
+  <div class="fxp" data-p="chase">
+    <div class="card">
+      <div class="hd"><div><h2>Đuổi màu</h2><p>Hiệu ứng chạy từng bóng: cầu vồng, đuổi 7 màu, dòng chảy, lửa, thang máy…</p></div></div>
+      <div class="warn" style="margin-top:0">Chỉ chạy trên <b>dải điều khiển từng bóng</b>. Nếu dải demi của bạn chỉ đổi được một màu cho cả dải, bấm vào sẽ không có tác dụng hoặc ra hiệu ứng khác. Mã hiệu ứng theo dòng bộ điều khiển dải từng bóng phổ biến (MELK / STRIP). Bấm thử để biết bộ của bạn có hỗ trợ không.</div>
+      <div id="chaseList"></div>
+    </div>
+  </div>
+
+  <div class="fxp" data-p="music">
+    <div class="card" style="text-align:center">
+      <div class="hd" style="justify-content:center"><div><h2>Nháy theo nhạc</h2><p>Điện thoại nghe nhạc xung quanh, đèn nháy theo.</p></div></div>
+      <button class="mic" id="micBtn" aria-label="Bắt đầu nghe"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11z"/></svg></button>
+      <div id="micTxt" style="font-weight:700;margin-bottom:8px">Chạm để bắt đầu</div>
+      <div class="meter"><div id="lvl"></div></div>
+      <div class="modes" id="modes">
+        <button class="mode on" data-m="pulse"><b>Nhấp nháy</b><span>Giữ màu đang chọn, sáng mạnh theo nhịp nhạc</span></button>
+        <button class="mode" data-m="hue"><b>Đổi màu</b><span>Màu chạy liên tục, nhạc càng mạnh càng đổi nhanh</span></button>
+        <button class="mode" data-m="split"><b>Trái trầm, phải bổng</b><span>Bên trái theo tiếng bass, bên phải theo tiếng cao</span></button>
+      </div>
+      <div class="ctl" style="text-align:left;margin-top:14px"><div class="row"><span>Độ nhạy</span></div><input type="range" id="sens" min="1" max="100" value="55" aria-label="Độ nhạy"></div>
+    </div>
+    <div class="card">
+      <div class="hd"><div><h2>Micro của bộ điều khiển</h2><p>Chỉ một số bộ có micro sẵn. Bộ không có thì bấm không có tác dụng.</p></div></div>
+      <div class="ctl"><div class="row"><span>Độ nhạy micro</span></div><input type="range" id="cmicS" min="0" max="100" value="50" aria-label="Độ nhạy micro bộ điều khiển"></div>
+      <div class="g2" style="margin-top:10px"><button class="btn" id="cmicOn">Bật micro</button><button class="btn ghost" id="cmicOff">Tắt micro</button></div>
+    </div>
+  </div>
+
+  <div class="fxp" data-p="show">
+    <div class="card">
+      <div class="hd"><div><h2>Màn chào khởi động</h2><p>Demi quét sáng từ trong ra ngoài, chớp 2 lần, chạy trái – phải rồi sáng dần về màu của bạn. Bi cầu nâng lên, hạ xuống rồi về vị trí SET.</p></div></div>
+      <button class="btn fire wide" id="showBtn"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>Chạy màn chào</button>
+      <div style="margin-top:6px">
+        <div class="tg"><span><b>Tự chạy khi mở app</b><small>Chạy 1 lần mỗi khi app kết nối được đèn</small></span><button class="sw" id="showAuto" aria-label="Tự chạy màn chào"></button></div>
+        <div class="tg"><span><b>Gồm cả bi cầu</b><small>Bi cầu nâng lên, hạ xuống rồi về vị trí SET</small></span><button class="sw" id="showHl" aria-label="Gồm bi cầu"></button></div>
+      </div>
+      <p class="hint">Màn chào có sẵn trong bộ điều khiển vẫn chạy khi bật khoá xe. Màn này là màn chạy thêm từ điện thoại.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===== TAB XI NHAN ===== -->
+<style>
+.arw{border:1px solid var(--line);background:var(--s2);border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-weight:700;min-height:92px;font-size:14.5px}
+.arw svg{width:32px;height:32px}
+.arw.on{background:linear-gradient(135deg,var(--fire),var(--amber));color:#1c0b00;border-color:transparent;box-shadow:0 0 24px #ff8a0055}
+.pad{display:block;width:min(200px,56vw);aspect-ratio:1;margin:4px auto 12px;border-radius:50%;border:0;background:radial-gradient(circle at 50% 38%,#ffb03a,#ff5a1f 62%,#a42f05);color:#1c0b00;font-weight:800;font-size:17px;line-height:1.25;box-shadow:0 0 0 10px #ff5a1f1c,0 12px 40px #ff5a1f50;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.pad small{display:block;font-weight:600;font-size:12.5px;margin-top:4px}
+.pad.hit{animation:hit .25s}
+@keyframes hit{50%{transform:scale(.94)}}
+.bpm{display:flex;justify-content:center;align-items:baseline;gap:8px;font-size:14px;color:var(--mute)}
+.bpm b{font-size:30px;color:var(--ink);line-height:1}
+</style>
+<section class="tab" id="t-turn">
+  <div class="card">
+    <div class="hd"><div><h2>Xi nhan bằng demi</h2><p>Bấm hướng rẽ để demi nháy. Bấm lại lần nữa để tắt.</p></div></div>
+    <div class="g3">
+      <button class="arw" id="tL"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M10 5 3 12l7 7v-4h11V9H10z"/></svg>Rẽ trái</button>
+      <button class="arw" id="tH"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 3 1.5 21h21zm-1 6h2v6h-2zm0 8h2v2h-2z"/></svg>Cảnh báo</button>
+      <button class="arw" id="tR"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M14 5l7 7-7 7v-4H3V9h11z"/></svg>Rẽ phải</button>
+    </div>
+    <div class="warn" id="turnWarn" hidden></div>
+    <div class="warn"><b>Không thao tác điện thoại khi đang chạy xe.</b> Tính năng này để thử và biểu diễn khi xe đứng yên. Khi đi đường, hãy để bộ điều khiển tự nháy theo dây xi nhan. Khoá màn hình hoặc chuyển app thì xi nhan bằng app tự dừng.</div>
+  </div>
+  <div class="card">
+    <div class="hd"><div><h2>Canh nhịp theo xi nhan xe</h2></div></div>
+    <ol class="steps">
+      <li><span>Bật xi nhan trên xe.</span></li>
+      <li><span>Mỗi lần đèn xi nhan <b>sáng</b>, chạm vào nút tròn. Chạm khoảng 5 lần.</span></li>
+      <li><span>App tự đo nhịp. Thấy lệch thì chạm thêm 1–2 lần để canh lại.</span></li>
+    </ol>
+    <button class="pad" id="pad">Chạm khi<br>xi nhan sáng<small id="padSub">0 lần</small></button>
+    <div class="bpm"><b id="bpmV">85</b>lần nháy mỗi phút</div>
+    <details><summary>Tinh chỉnh thêm</summary>
+      <div style="margin-top:8px">
+        <div class="ctl"><div class="row"><span>Tốc độ nháy</span><output id="perO">700 ms</output></div><input type="range" id="per" min="400" max="1300" step="10" value="700"><p>Kéo sang trái là nháy nhanh hơn. Thường app đã tự chỉnh khi bạn chạm.</p></div>
+        <div class="ctl"><div class="row"><span>Độ dài mỗi lần sáng</span><output id="dutyO">50%</output></div><input type="range" id="duty" min="20" max="80" value="50"><p>50% là thời gian sáng bằng thời gian tắt, giống xi nhan zin.</p></div>
+        <div class="ctl"><div class="row"><span>Cho đèn sáng sớm hơn</span><output id="latO">40 ms</output></div><input type="range" id="lat" min="0" max="250" step="5" value="40"><p>Nếu demi luôn sáng sau xi nhan, tăng số này lên.</p></div>
+        <div class="ctl"><div class="row"><span>Màu khi xi nhan</span></div><input type="color" id="turnCol" value="#ff8c00" style="margin-top:6px"><p>Nên để vàng cam giống xi nhan.</p></div>
+        <div class="tg" style="padding-top:4px"><span><b>Đèn hậu nháy theo</b><small>Đèn hậu bên rẽ nháy vàng cam cùng demi trước</small></span><button class="sw" id="rearTurn" aria-label="Đèn hậu nháy theo xi nhan"></button></div>
+        <div class="ctl"><div class="row"><span>Bên không rẽ thì</span></div><select id="otherSide" style="margin-top:6px"><option value="keep">Giữ nguyên như cũ</option><option value="dim">Giảm sáng cho đỡ chói</option><option value="off">Tắt hẳn</option></select></div>
+      </div>
+    </details>
+    <p class="hint">Nháy bằng app chỉ khớp ở mức gần đúng. Đi lâu có thể lệch dần, khi đó chạm lại vài lần là khớp.</p>
+  </div>
+</section>
+
+<!-- ===== TAB BI CẦU ===== -->
+<style>
+.beam{background:#0a0807;border:1px solid var(--line);border-radius:var(--r2);padding:6px;margin-bottom:12px}
+.beam>svg{width:100%;height:auto;display:block}
+.hlv{display:flex;justify-content:center;align-items:baseline;gap:8px;margin:0 0 2px}
+.hlv b{font-size:44px;line-height:1;font-weight:800;color:var(--amber);font-variant-numeric:tabular-nums}
+.hlv span{font-size:13px;color:var(--mute)}
+.pre{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:12px}
+.pre button{border:1px solid var(--line);background:var(--s2);border-radius:12px;min-height:46px;font-weight:700;font-size:14.5px;font-variant-numeric:tabular-nums}
+.pre button.on{background:var(--fire);color:#1c0b00;border-color:var(--fire)}
+.pre button:disabled{opacity:.3}
+.pre #hlSet{background:var(--amber);color:#1c0b00;border-color:var(--amber);font-weight:800;letter-spacing:.5px}
+.home{display:flex;align-items:center;gap:10px;margin-top:12px;padding:10px 12px;border-radius:12px;background:#2b1a10;border:1px solid #5a3417;font-size:13.5px}
+.home b{color:var(--amber)}
+.mem{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.mem>div{border:1px solid var(--line);background:var(--s2);border-radius:var(--r2);padding:12px;display:flex;flex-direction:column;gap:8px}
+.mem b{font-size:14.5px;line-height:1.3;min-height:38px}.mem small{color:var(--mute);font-size:12.5px;margin-top:-6px}
+</style>
+<section class="tab" id="t-hl">
+  <div class="card">
+    <div class="hd"><div><h2>Độ cao đèn bi cầu</h2><p>Nâng hoặc hạ góc chiếu bằng motor.</p></div></div>
+    <div class="beam"><svg viewBox="0 0 320 110" aria-label="Minh hoạ góc chiếu">
+      <defs><linearGradient id="bg2" x1="0" x2="1"><stop offset="0" stop-color="#eaf2ff" stop-opacity=".85"/><stop offset="1" stop-color="#eaf2ff" stop-opacity="0"/></linearGradient></defs>
+      <line x1="0" y1="96" x2="320" y2="96" stroke="#3a3029" stroke-width="2"/>
+      <line x1="40" y1="96" x2="320" y2="96" stroke="#5a4a3a" stroke-width="2" stroke-dasharray="10 12"/>
+      <polygon id="beamP" points="34,52 320,30 320,80" fill="url(#bg2)"/>
+      <rect x="14" y="40" width="22" height="24" rx="6" fill="#1d1f25" stroke="#4a505a"/>
+      <circle cx="34" cy="52" r="7" fill="#dfe9ff"/>
+    </svg></div>
+    <div class="hlv"><b id="hlVal">40</b><span>/ 100 · mức hiện tại</span></div>
+    <input type="range" id="hlSl" min="0" max="100" step="1" value="40" aria-label="Độ cao bi cầu">
+    <div class="g2" style="margin-top:8px">
+      <button class="btn" id="hlDn" style="min-height:56px"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 20 4 12h5V4h6v8h5z"/></svg>Hạ xuống</button>
+      <button class="btn fire" id="hlUp" style="min-height:56px"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 4l8 8h-5v8H9v-8H4z"/></svg>Nâng lên</button>
+    </div>
+    <div class="pre" id="hlPre"></div>
+    <div class="home"><span id="hlHome"></span></div>
+    <p class="hint">Nâng/hạ mỗi lần 5 mức. Kéo thanh trượt thì nhả tay ra motor mới chạy. Bấm <b>SET</b> để lưu độ cao hiện tại làm vị trí mặc định.</p>
+  </div>
+  <div class="card">
+    <div class="hd"><div><h2>Vị trí đã lưu</h2><p>Canh đèn xong thì Lưu. Lần sau chỉ cần bấm Dùng.</p></div></div>
+    <div class="mem" id="hlMem"></div>
+  </div>
+  <div class="card">
+    <details class="flat"><summary>Cài đặt bi cầu</summary>
+      <div class="ctl" style="margin-top:10px"><div class="row"><span>Giới hạn cao nhất</span><output id="hlMaxO">100</output></div><input type="range" id="hlMax" min="10" max="100" step="5" value="100"><p>Không cho nâng quá mức này, tránh chói mắt xe đi ngược chiều.</p></div>
+      <div class="tg" style="margin-top:8px;border-top:1px solid var(--line)"><span><b>Đảo chiều nâng/hạ</b><small>Bật nếu bấm Nâng mà đèn lại hạ xuống</small></span><button class="sw" id="hlInv" aria-label="Đảo chiều"></button></div>
+    </details>
+  </div>
+</section>
+
+<!-- ===== TAB THIẾT LẬP ===== -->
+<style>
+.dev{border:1px solid var(--line);background:var(--s2);border-radius:var(--r2);padding:12px;margin-top:10px}
+.dev .top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.dev .nm{font-weight:700;overflow-wrap:anywhere}
+.dev .st{font-size:12.5px;color:var(--mute)}
+.dev .st.ok{color:var(--ok)}
+.dev label{display:block;font-size:12.5px;color:var(--mute);font-weight:600;margin:10px 2px 6px}
+.log{font:12px/1.45 ui-monospace,Menlo,monospace;background:#070605;border:1px solid var(--line);border-radius:12px;padding:10px;max-height:220px;overflow:auto;white-space:pre-wrap;color:#c8b8a6;margin-top:10px}
+.svc{font:12px/1.45 ui-monospace,Menlo,monospace;white-space:pre-wrap;color:#e6d6c4;margin-top:8px}
+</style>
+<section class="tab" id="t-dev">
+  <div class="card">
+    <div class="hd"><div><h2>Kết nối đèn</h2></div></div>
+    <ol class="steps">
+      <li><span>Tắt hẳn app LED LAMP. Bật khoá xe để đèn có điện.</span></li>
+      <li><span>Bấm <b>Tìm đèn</b> rồi chọn tên đèn, thường bắt đầu bằng <b>LEDBLE</b> hoặc <b>ELK</b>.</span></li>
+      <li><span>Chọn <b>Đèn này điều khiển</b>: demi trước, đèn hậu (trái, phải hoặc cả hai bên) hoặc bi cầu.</span></li>
+    </ol>
+    <button class="btn fire wide" id="scanBtn">Tìm đèn</button>
+    <div id="devs"></div>
+    <p class="hint">Đèn chưa chọn vai trò sẽ không nhận lệnh nào, để tránh gửi nhầm lệnh sang bi cầu.</p>
+  </div>
+  <div class="card">
+    <div class="hd"><div><h2>Khoá đèn hậu</h2><p>Khi bật: đèn hậu luôn đỏ, luôn sáng (tối thiểu 20%), không chạy hiệu ứng nhiều màu. Nên để bật khi đi đường.</p></div><button class="sw" id="rearLock" aria-label="Khoá đèn hậu"></button></div>
+    <p class="hint" style="margin-top:0">Chỉ mở khoá khi xe đứng yên hoặc trưng bày. Đèn chiếu ra phía sau màu khác đỏ dễ gây nhầm lẫn cho xe phía sau.</p>
+  </div>
+  <div class="card">
+    <div class="hd"><div><h2>Hẹn giờ tắt đèn</h2><p>Tắt demi trước và đèn hậu (nếu đã mở khoá). Không bao giờ tắt đèn bi cầu.</p></div></div>
+    <div class="rowin" style="align-items:center"><input type="number" id="tmrMin" min="1" max="240" value="30" aria-label="Số phút"><span style="color:var(--mute);font-size:14px">phút nữa</span></div>
+    <div class="g2" style="margin-top:10px"><button class="btn fire" id="tmrStart">Bắt đầu</button><button class="btn ghost" id="tmrStop">Huỷ</button></div>
+    <p class="hint" id="tmrInfo">Cần để app mở thì hẹn giờ mới chạy.</p>
+  </div>
+  <div class="card">
+    <div class="hd"><div><h2>Chưa ra xe?</h2><p>Thêm đèn ảo để bấm thử mọi chức năng.</p></div></div>
+    <button class="btn wide" id="demoBtn">Thêm đèn ảo</button>
+  </div>
+  <div class="card">
+    <details class="flat"><summary>Dành cho người rành kỹ thuật</summary>
+      <p class="hint">Dò lệnh Bluetooth của bộ điều khiển lạ. Chụp màn hình phần này gửi người hỗ trợ nếu đèn không phản ứng.</p>
+      <select id="advDev" style="margin-top:10px"></select>
+      <div class="g2" style="margin-top:10px"><button class="btn sm" id="svcBtn">Xem dịch vụ BLE</button><button class="btn sm" id="notiBtn">Nghe phản hồi</button></div>
+      <div class="svc" id="svcOut"></div>
+      <div class="rowin" style="margin-top:10px"><input type="text" id="raw" placeholder="7e 00 05 03 ff 00 00 00 ef"><button class="btn sm fire" id="rawBtn" style="min-height:48px">Gửi</button></div>
+      <div class="log" id="log"></div>
+      <button class="btn sm ghost" id="logClr" style="margin-top:8px">Xoá nhật ký</button>
+    </details>
+  </div>
+</section>
+</div>
+
+<!-- ===== THANH ĐIỀU HƯỚNG ===== -->
+<style>
+nav{position:fixed;left:0;right:0;bottom:0;z-index:10;background:#0c0a09f2;border-top:1px solid var(--line);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+nav .in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+nav button{border:0;background:none;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11.5px;font-weight:600;padding:6px 0;min-height:54px;white-space:nowrap}
+nav svg{width:24px;height:24px}
+nav button.on{color:var(--amber)}
+nav button.on svg{filter:drop-shadow(0 0 6px #ff8a0090)}
+</style>
+<nav id="nav"><div class="in">
+  <button data-tab="color" class="on"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 3a9 9 0 0 0 0 18c1 0 1.7-.8 1.7-1.7 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.8-1.7 1.7-1.7h2A5.4 5.4 0 0 0 21 10c0-3.9-4-7-9-7zm-5.5 9a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3-4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3 4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/></svg>Demi</button>
+  <button data-tab="fx"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4zM19 15l1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1z"/></svg>Hiệu ứng</button>
+  <button data-tab="turn"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M8 6 2 12l6 6v-4h3v-4H8zm8 0v4h-3v4h3v4l6-6z"/></svg>Xi nhan</button>
+  <button data-tab="hl"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M13 5C9 5 7 8.1 7 12s2 7 6 7c2.8 0 4-3.1 4-7s-1.2-7-4-7zM2 8h4v2H2zm0 3h4v2H2zm0 3h4v2H2z"/></svg>Bi cầu</button>
+  <button data-tab="dev"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-1.7-1L15 3.5h-4L10.7 6a7 7 0 0 0-1.7 1l-2.4-1-2 3.4L6.6 11a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 1.7 1l.3 2.5h4l.3-2.5a7 7 0 0 0 1.7-1l2.4 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>Thiết lập</button>
+</div></nav>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+"use strict";
+/* ===== GIAO THỨC (định dạng lệnh tham khảo từ dự án mã nguồn mở elkbledom và ledble-ledlamp) ===== */
+const P = {
+  "LEDBLE-FF":{label:"LEDBLE- (loại hay đi với app LED LAMP)",w:"ffe1",on:[0x7e,0xff,4,1,0xff,0xff,0xff,0xff,0xef],off:[0x7e,0xff,4,0,0xff,0xff,0xff,0xff,0xef],color:[0x7e,0xff,5,3,"r","g","b",0xff,0xef],bri:[0x7e,0xff,1,"i",0,0xff,0xff,0xff,0xef],fx:[0x7e,0xff,3,"v",3,0xff,0xff,0xff,0xef],spd:[0x7e,0xff,2,"v",0,0xff,0xff,0xff,0xef],spdMax:100},
+  "LEDBLE-00":{label:"LEDBLE / LEDBLE-02",w:"ffe1",on:[0x7e,0,4,1,0,0,0,0,0xef],off:[0x7e,0,4,0,0,0,0xff,0,0xef],color:[0x7e,0,5,3,"r","g","b",0,0xef],bri:[0x7e,0,1,"i",0,0,0,0,0xef],fx:[0x7e,0,3,"v",3,0,0,0,0xef],spd:[0x7e,0,2,"v",0,0,0,0,0xef],spdMax:100},
+  "ELK-A":{label:"ELK-BLEDOM (kiểu 1)",w:"fff3",on:[0x7e,0,4,0xf0,0,1,0xff,0,0xef],off:[0x7e,0,4,0,0,0,0xff,0,0xef],color:[0x7e,0,5,3,"r","g","b",0,0xef],bri:[0x7e,0,1,"i",0xff,0,0xff,0,0xef],fx:[0x7e,0,3,"v",3,0,0,0,0xef],spd:[0x7e,0,2,"v",0,0,0,0,0xef],spdMax:100,mic:true},
+  "ELK-B":{label:"ELK-BLEDOM (kiểu 2)",w:"fff3",on:[0x7e,4,4,0xf0,0,1,0xff,0,0xef],off:[0x7e,4,4,0,0,0,0xff,0,0xef],color:[0x7e,7,5,3,"r","g","b",10,0xef],bri:[0x7e,4,1,"i",1,0xff,2,1,0xef],fx:[0x7e,7,3,"v",3,0xff,0xff,0,0xef],spd:[0x7e,7,2,"v",0,0,0,0,0xef],spdMax:100,mic:true},
+  "ELK-DOB":{label:"ELK-BLEDOB",w:"fff3",on:[0x7e,7,4,0xff,0,1,2,1,0xef],off:[0x7e,7,4,0,0,0,2,1,0xef],color:[0x7e,7,5,3,"r","g","b",10,0xef],bri:[0x7e,4,1,"i",1,0xff,2,1,0xef],fx:[0x7e,7,3,"v",3,0xff,0xff,0,0xef],spd:[0x7e,7,2,"v",0,0,0,0,0xef],spdMax:183,mic:true},
+  "ELK-DDM":{label:"ELK-BLEDDM",w:"fff3",on:[0x7e,4,4,0xf0,0,1,0xff,0,0xef],off:[0x7e,4,4,0,0,0,0xff,0,0xef],color:[0x7e,0,5,3,"r","g","b",0,0xef],bri:[0x7e,4,1,"i",0xff,0,0xff,0,0xef],fx:[0x7e,5,3,"v",3,0xff,0xff,0,0xef],spd:[0x7e,4,2,"v",0xff,0xff,0xff,0,0xef],spdMax:100,mic:true},
+  "ELK-BLE":{label:"ELK-BLE",w:"fff3",on:[0x7e,0,4,0xf0,0,1,0xff,0,0xef],off:[0x7e,0,4,0,0,0,0xff,0,0xef],color:[0x7e,0,5,3,"r","g","b",0,0xef],bri:[0x7e,4,1,"i",0xff,0,0xff,0,0xef],fx:[0x7e,0,3,"v",3,0,0,0,0xef],spd:[0x7e,0,2,"v",0,0,0,0,0xef],spdMax:100,mic:true},
+  "MELK":{label:"MELK",w:"fff3",hs:[[0x7e,7,0x83],[0x7e,4,4]],on:[0x7e,0,4,1,0,0,0,0,0xef],off:[0x7e,0,4,0,0,0,0xff,0,0xef],color:[0x7e,0,5,3,"r","g","b",0,0xef],bri:[0x7e,4,1,"i",0xff,0,0xff,0,0xef],fx:[0x7e,5,3,"v",6,0xff,0xff,0,0xef],spd:[0x7e,4,2,"v",0xff,0xff,0xff,0,0xef],spdMax:100,mic:true},
+  "MELK-OA21":{label:"Dải từng bóng (MELK-OA21 / STRIP)",w:"fff3",hs:[[0x7e,7,0x83],[0x7e,4,4]],on:[0x7e,4,4,0xf0,0,1,0xff,0,0xef],off:[0x7e,4,4,0,0,0,0xff,0,0xef],color:[0x7e,0,5,3,"r","g","b",0,0xef],bri:[0x7e,4,1,"i",1,0xff,0xff,0,0xef],fx:[0x7e,5,3,"v",6,0xff,0xff,0,0xef],spd:[0x7e,4,2,"v",0xff,0xff,0xff,0,0xef],spdMax:100},
+  "LED-":{label:"LED- / JACKYLED",w:"ffe1",on:[0x7e,4,4,1,0xff,0xff,0xff,0,0xef],off:[0x7e,4,4,0,0,0,0,0,0xef],color:[0x7e,7,5,3,"r","b","g",0,0xef],bri:[0x7e,4,1,"i",0xff,0xff,0xff,0,0xef],fx:[0x7e,5,3,"v",3,0xff,0xff,0,0xef],spd:[0x7e,0,2,"v",0,0,0,0,0xef],spdMax:100},
+  "XROCKER":{label:"XROCKER",w:"ffe1",on:[0x7b,0xff,4,1,0xff,0xff,0xff,0xff,0xbf],off:[0x7b,0xff,4,0,0xff,0xff,0xff,0xff,0xbf],color:[0x7b,0xff,5,3,"r","g","b",0xff,0xbf],bri:[0x7b,4,1,"i",0xff,0xff,0xff,0xff,0xbf],fx:[0x7b,0xff,3,"v",3,0xff,0xff,0xff,0xbf],spd:[0x7b,0xff,2,"v",0xff,0xff,0xff,0xff,0xbf],spdMax:100}
+};
+const DETECT=[["LEDBLE-02","LEDBLE-00"],["LEDBLE-","LEDBLE-FF"],["LEDBLE","LEDBLE-00"],["ELK-BLEDOB","ELK-DOB"],["ELK-BLEDDM","ELK-DDM"],["ELK-BLEDOM","ELK-A"],["ELK-BLE","ELK-BLE"],["MELK-OA21","MELK-OA21"],["MELK","MELK"],["LED-","LED-"],["JACKYLED","LED-"],["XROCKER","XROCKER"],["ELK","ELK-A"]];
+const OPT_SERVICES=[0xfff0,0xffe0,0xffd0,0xffd5,0xffe5,0xff00,0xae00,0xae30,0xffb0,0xffa0,0xff10,0xfee7]
+  .map(n=>"0000"+n.toString(16).padStart(4,"0")+"-0000-1000-8000-00805f9b34fb"); // dạng chữ đầy đủ: Bluefy không đọc được dạng số
+const NAME_PREFIX=["LEDBLE","ELK","MELK","LED","BLE","JACKYLED","XROCKER","Triones","QHM","BJ_LED","SP"];
+async function pickDevice(){ // thử lần lượt 3 kiểu yêu cầu, vì mỗi trình duyệt Bluetooth hiểu một kiểu
+  const tries=[{acceptAllDevices:true,optionalServices:OPT_SERVICES},
+    {filters:NAME_PREFIX.map(p=>({namePrefix:p})),optionalServices:OPT_SERVICES},
+    {acceptAllDevices:true}];
+  let last;
+  for(const [i,o] of tries.entries()){
+    try{return await navigator.bluetooth.requestDevice(o);}
+    catch(e){last=e;if(e.name==="NotFoundError")throw e; // người dùng bấm Huỷ hoặc không thấy thiết bị: dừng, không thử tiếp
+      log(`Kiểu tìm ${i+1} bị từ chối: ${e.name} ${e.message}`);}
+  }
+  throw last;
+}
+const MIC={on:[0x7e,4,7,1,0xff,0xff,0xff,0,0xef],off:[0x7e,4,7,0,0xff,0xff,0xff,0,0xef],sens:[0x7e,4,6,"v",0xff,0xff,0xff,0,0xef]};
+const RAINBOW=["#f00","#0f0","#00f","#ff0","#0ff","#f0f","#fff"];
+const FX_GROUPS=[
+  ["Đổi màu liên tục",[[0x88,"Nhảy 7 màu","jump",RAINBOW],[0x87,"Nhảy 3 màu","jump",["#f00","#0f0","#00f"]],[0x8a,"Chuyển dần 7 màu","fade",RAINBOW],[0x89,"Chuyển dần 3 màu","fade",["#f00","#0f0","#00f"]],[0x92,"Đỏ ↔ xanh lá","fade",["#f00","#0f0"]],[0x93,"Đỏ ↔ xanh dương","fade",["#f00","#00f"]],[0x94,"Xanh lá ↔ xanh dương","fade",["#0f0","#00f"]]]],
+  ["Thở – sáng mờ dần",[[0x8b,"Đỏ","breath",["#f00"]],[0x8c,"Xanh lá","breath",["#0f0"]],[0x8d,"Xanh dương","breath",["#00f"]],[0x8e,"Vàng","breath",["#ff0"]],[0x8f,"Xanh ngọc","breath",["#0ff"]],[0x90,"Tím","breath",["#f0f"]],[0x91,"Trắng","breath",["#fff"]]]],
+  ["Chớp nháy",[[0x95,"Chớp 7 màu","flash",RAINBOW],[0x96,"Chớp đỏ","flash",["#f00"]],[0x97,"Chớp xanh lá","flash",["#0f0"]],[0x98,"Chớp xanh dương","flash",["#00f"]],[0x99,"Chớp vàng","flash",["#ff0"]],[0x9a,"Chớp xanh ngọc","flash",["#0ff"]],[0x9b,"Chớp tím","flash",["#f0f"]],[0x9c,"Chớp trắng","flash",["#fff"]]]]
+];
+const EFFECTS=FX_GROUPS.flatMap(g=>g[1]);
+const rng=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
+const CHASE_FAM=[ // [tên, mã, kiểu xem trước, màu dải minh hoạ]
+  ["Đuổi 7 màu",rng(3,10),"chase",RAINBOW],["Cầu vồng chạy",[1,2],"rainbow",RAINBOW],["Đuổi nhấp nháy",rng(11,22),"chasepulse",RAINBOW],
+  ["Đuổi động",rng(144,167),"chase2",["#f00","#ff0","#0ff"]],["Dòng chảy",rng(23,52),"flow",["#00f","#0ff","#0f0","#ff0"]],
+  ["Rèm kéo",rng(55,60),"curtain",["#f0f","#0ff"]],["Thang máy",rng(168,181),"elevator",["#0ff","#00f"]],["Lửa",rng(61,73),"fire",["#f20","#f80","#fc0"]],
+  ["Thanh chớp",rng(182,193),"barflash",["#f00","#000","#00f"]],["Chớp RGB",[53,54,...rng(194,200)],"flash",["#f00","#0f0","#00f"]],
+  ["Nhịp đập",rng(202,211),"pulse",["#f0f","#000"]],["Chuyển màu",[...rng(74,143),...rng(212,219),201,220],"fade",["#f00","#ff0","#0f0","#0ff","#00f"]]];
+const CHASE={};CHASE_FAM.forEach(([n,codes,kind])=>codes.forEach((c,i)=>CHASE["s"+c]={fam:n,kind,v:i,n:i+1,code:c}));
+const RBc=RAINBOW.map(c=>c.replace("#","").split("").map(x=>parseInt(x+x,16)));
+function stripCol(kind,pos,ph,v){ // màu từng bóng cho hình xem trước
+  const H=h=>hsv(((h%360)+360)%360,1,1),m=(x,n)=>((x%n)+n)%n;
+  switch(kind){
+    case"rainbow":return[H((v?-1:1)*ph*360+pos*360),1];
+    case"chase":{const x=pos*7*(1+(v%3)*.4)-ph*3*(v%2?-1:1);return[RBc[m(Math.floor(x),7)],1];}
+    case"chase2":{const x=pos*4-ph*2*(v%2?-1:1);return[RBc[m(Math.floor(ph)+v,7)],m(x,1)<.5?1:.06];}
+    case"chasepulse":{const x=pos*6-ph*4;return[RBc[m(Math.floor(x)+v,7)],m(x,1)<.4?1:.05];}
+    case"flow":return[H(pos*(120+v*8)+ph*200*(v%2?-1:1)+v*25),1];
+    case"curtain":{const c=m(ph*.8,2),f=c<1?c:2-c;return[RBc[m(Math.floor(ph*.4)+v,7)],pos<=f?1:.05];}
+    case"fire":{const n=Math.sin(pos*23+ph*11)*.5+Math.sin(pos*7-ph*17)*.5;return[H(8+18*(n+1)+v*3),.5+.5*Math.abs(n)];}
+    case"elevator":{const c=.5+.5*Math.sin(ph*Math.PI*1.4);return[RBc[v%7],Math.abs(pos-c)<.14?1:.05];}
+    case"barflash":{const g=Math.floor(pos*4);return[RBc[m(g+v,7)],m(Math.floor(ph*4)+g,2)?1:.05];}
+    case"flash":{const k=Math.floor(ph*3);return[RBc[m(k+v,7)],k%2?.05:1];}
+    case"pulse":return[RBc[m(Math.floor(ph)+v,7)],.1+.9*(.5-.5*Math.cos(ph*Math.PI*2))];
+    default:return[H(ph*120+v*20),1];
+  }
+}
+const PALETTE=[["Trắng","#ffffff"],["Vàng cam","#ff8c00"],["Đỏ","#ff0000"],["Vàng","#ffd000"],["Xanh lá","#00ff40"],["Xanh băng","#00e5ff"],["Xanh dương","#0050ff"],["Tím","#b000ff"]];
+
+/* ===== TIỆN ÍCH ===== */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const hex2rgb=h=>{h=h.replace("#","");if(h.length===3)h=[...h].map(c=>c+c).join("");const n=parseInt(h,16);return[n>>16&255,n>>8&255,n&255];};
+const rgb2hex=a=>"#"+a.map(x=>Math.round(x).toString(16).padStart(2,"0")).join("");
+const hex=a=>[...a].map(x=>x.toString(16).padStart(2,"0")).join(" ");
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const fill=(t,v)=>Uint8Array.from(t.map(x=>typeof x==="number"?x:clamp(Math.round(v[x]??0),0,255)));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function log(m){const el=$("#log");const t=new Date().toLocaleTimeString("vi-VN",{hour12:false});el.textContent=`${t}  ${m}\n`+el.textContent.slice(0,6000);}
+let toastT;function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("show"),2600);}
+const store={get(k,d){try{const v=localStorage.getItem("demi."+k);return v?JSON.parse(v):d;}catch(e){return d;}},set(k,v){try{localStorage.setItem("demi."+k,JSON.stringify(v));}catch(e){}}};
+function hsv(h,s,v){const f=n=>{const k=(n+h/60)%6;return v-v*s*Math.max(0,Math.min(k,4-k,1));};return[f(5),f(3),f(1)].map(x=>Math.round(x*255));}
+function rgb2hs([r,g,b]){r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;let h=0;if(d){if(mx===r)h=((g-b)/d)%6;else if(mx===g)h=(b-r)/d+2;else h=(r-g)/d+4;h*=60;if(h<0)h+=360;}return[h,mx?d/mx:0];}
+const colorName=rgb=>{const f=PALETTE.find(p=>p[1]===rgb2hex(rgb));if(f)return f[0];const[h,s]=rgb2hs(rgb);if(s<.15)return"Trắng";const n=[[15,"Đỏ"],[40,"Cam"],[65,"Vàng"],[160,"Xanh lá"],[200,"Xanh ngọc"],[255,"Xanh dương"],[300,"Tím"],[345,"Hồng"],[361,"Đỏ"]];return n.find(x=>h<x[0])[1];};
+
+/* ===== THIẾT BỊ ===== */
+let seq=0;const devices=[];
+const detect=n=>{n=(n||"").toUpperCase();for(const[p,k]of DETECT)if(n.startsWith(p))return k;return"ELK-A";};
+class Dev{
+  constructor(name,virtual){this.id=++seq;this.name=name;this.virtual=virtual;this.side="";this.lastW=0;this.profile=detect(name);this.queue=[];this.busy=false;this.char=null;this.bt=null;}
+  get P(){return P[this.profile];}
+  push(key,bytes){if(!this.virtual&&!this.char)return; // mất kết nối: bỏ lệnh, không dồn lại gửi sau
+    const i=this.queue.findIndex(q=>q.key===key);if(i>=0)this.queue[i].bytes=bytes;else this.queue.push({key,bytes});this.pump();}
+  async pump(){
+    if(this.busy)return;this.busy=true;
+    try{while(this.queue.length){const{bytes,key}=this.queue.shift();
+      if(!/^(turn|music)/.test(key))log(`${this.name} → ${hex(bytes)}`);
+      const gap=30-(performance.now()-this.lastW);if(gap>0)await new Promise(r=>setTimeout(r,gap)); // không ghi dồn dập
+      this.lastW=performance.now();
+      if(this.virtual)continue;
+      if(!this.char){this.queue.length=0;break;}
+      try{if(this.char.properties.writeWithoutResponse&&this.char.writeValueWithoutResponse)await this.char.writeValueWithoutResponse(bytes);
+        else if(this.char.writeValueWithResponse)await this.char.writeValueWithResponse(bytes);else await this.char.writeValue(bytes);}
+      catch(e){log(`Lỗi gửi ${this.name}: ${e.message}`);}
+    }}finally{this.busy=false;}
+  }
+}
+const KEYS=["L","R","BL","BR"], FRONT=["L","R"], REAR=["BL","BR"];
+const COVER={L:["L"],R:["R"],LR:["L","R"],BL:["BL"],BR:["BR"],BLR:["BL","BR"]};
+const covers=d=>COVER[d.side]||[];
+const isRear=k=>k[0]==="B";
+const demiDevs=()=>devices.filter(d=>covers(d).length>0); // bi cầu và thiết bị chưa chọn vai trò KHÔNG nhận lệnh đèn
+const devsFor=t=>{const ks=tSides(t);return demiDevs().filter(d=>covers(d).some(k=>ks.includes(k)));};
+const sidesOf=d=>covers(d);
+const RED=[255,0,0];
+
+/* ===== TRẠNG THÁI ===== */
+const S={};KEYS.forEach(k=>S[k]={on:true,rgb:isRear(k)?RED.slice():[255,140,0],bri:100,fx:null,spd:60});
+const sv=store.get("state",null);if(sv)KEYS.forEach(k=>{if(sv[k])Object.assign(S[k],sv[k]);});
+const LOCK={on:store.get("rearLock",true)}; // khoá màu đỏ + luôn sáng cho đèn hậu
+let zone="F",side="LR";
+const zoneKeys=(z,sd)=>{const f=sd==="LR"?["L","R"]:[sd],r=f.map(k=>"B"+k);return z==="F"?f:z==="B"?r:[...f,...r];};
+let target=zoneKeys(zone,side);
+const persist=()=>store.set("state",Object.fromEntries(KEYS.map(k=>[k,S[k]])));
+const tSides=t=>Array.isArray(t)?t:t==="ALL"?KEYS:t==="LR"?FRONT:[t];
+const cur=()=>S[target[0]];
+const locked=k=>LOCK.on&&isRear(k);
+let lockMsgT=0;const lockMsg=m=>{if(performance.now()-lockMsgT>1500){lockMsgT=performance.now();toast(m);}};
+function pushState(d,what){const st=S[covers(d)[0]];if(!st)return;
+  if(what.includes("pwr"))d.push("pwr",Uint8Array.from(st.on?d.P.on:d.P.off));
+  if(what.includes("look")){if(st.fx!=null)d.push("fx",fill(d.P.fx,{v:st.fx}));else{const[r,g,b]=st.rgb;d.push("color",fill(d.P.color,{r,g,b}));}}
+  if(what.includes("bri"))d.push("bri",fill(d.P.bri,{i:st.bri}));
+  if(what.includes("spd"))d.push("spd",fill(d.P.spd,{v:Math.round(st.spd/100*(d.P.spdMax||100))}));}
+function cmdColor(t,rgb,bri){const ks=tSides(t);let blocked=false;
+  for(const k of ks){if(locked(k)){if(rgb.join()!==RED.join())blocked=true;Object.assign(S[k],{rgb:RED.slice(),bri:Math.max(20,bri),fx:null,fxk:null,on:true});}
+    else Object.assign(S[k],{rgb,bri,fx:null,fxk:null,on:true});}
+  for(const d of devsFor(ks))pushState(d,["pwr","look","bri"]);
+  if(blocked)lockMsg("Đèn hậu đang khoá màu đỏ. Mở khoá trong Thiết lập nếu chỉ trưng bày.");persist();}
+function cmdPower(t,on){const ks=tSides(t);let blocked=false;
+  for(const k of ks){if(!on&&locked(k)){blocked=true;continue;}S[k].on=on;}
+  for(const d of devsFor(ks))pushState(d,["pwr"]);
+  if(blocked)lockMsg("Đèn hậu luôn sáng khi đang khoá. Mở khoá trong Thiết lập nếu muốn tắt.");persist();}
+function cmdBri(t,bri){const ks=tSides(t);for(const k of ks)S[k].bri=locked(k)?Math.max(20,bri):bri;for(const d of devsFor(ks))pushState(d,["bri"]);persist();}
+function cmdFx(t,code,key=null){const ks=tSides(t).filter(k=>!locked(k));if(ks.length<tSides(t).length)lockMsg("Đèn hậu đang khoá màu đỏ nên không chạy hiệu ứng.");
+  for(const k of ks){S[k].fx=code;S[k].fxk=key;S[k].on=true;}
+  for(const d of devsFor(ks))if(covers(d).every(k=>ks.includes(k))||!covers(d).some(locked)){d.push("pwr",Uint8Array.from(d.P.on));d.push("fx",fill(d.P.fx,{v:code}));}persist();}
+function cmdSpd(t,pct){const ks=tSides(t);for(const k of ks)S[k].spd=pct;for(const d of devsFor(ks))pushState(d,["spd"]);persist();}
+function setLock(on){LOCK.on=on;store.set("rearLock",on);
+  if(on){for(const k of REAR)Object.assign(S[k],{rgb:RED.slice(),fx:null,fxk:null,on:true,bri:Math.max(20,S[k].bri)});persist();restoreDemi();}}
+
+/* ===== HÌNH XEM TRƯỚC ===== */
+const LED={L:[],R:[],BL:[],BR:[]}, TINT={};
+/* Đầu đèn vẽ theo bên trái; bên phải là ảnh gương. Toạ độ khung 400×226. */
+const HOUSING="M75 82 L158 129 Q167 134 167 143 L168 169 Q168 182 157 180 L76 164 Q67 162 67 153 L67 90 Q67 81 75 82 Z";
+const LIGHT=[ // các dải demi: điểm đầu = phía trong (gần giữa xe), chạy ra ngoài
+  {d:"M136 115 L96 92 Q88 87 87 78 L80 30 Q79 22 86 19", w:7},     // thanh chữ L: dọc mép trên hộc đèn rồi chạy lên
+  {d:"M101 108 Q84 111 83 128 Q83 146 100 151", w:4.5},            // vòng cong ôm ngoài bi cầu
+  {d:"M129 120 L131 156 L162 170", w:4, gap:1.6}                    // thanh LED trong (dạng chấm)
+];
+(function buildBike(){
+  const ns="http://www.w3.org/2000/svg";
+  const mk=(tag,at,par)=>{const e=document.createElementNS(ns,tag);for(const k in at)e.setAttribute(k,at[k]);par&&par.appendChild(e);return e;};
+  for(const s of["L","R"]){
+    const g=$("#side"+s);
+    // gờ mặt nạ dưới hộc đèn
+    mk("path",{d:"M24 124 Q44 150 70 168 L166 189 Q186 192 200 196",fill:"none",stroke:"url(#lip)","stroke-width":1.6},g);
+    // chân đế thanh demi
+    mk("path",{d:"M78 18 L92 16 L96 40 L84 44 Z",fill:"#141518"},g);
+    // hộc đèn
+    mk("path",{d:HOUSING,fill:"url(#glass)",stroke:"#3a3f48","stroke-width":1.6},g);
+    TINT[s]=mk("path",{d:HOUSING,fill:"#000","fill-opacity":0},g);
+    mk("path",{d:"M78 88 L150 130",stroke:"#ffffff",opacity:.06,"stroke-width":3},g);
+    // bi cầu
+    mk("circle",{cx:107,cy:128,r:26,fill:"url(#beam)"},g);
+    mk("circle",{cx:107,cy:128,r:16,fill:"#15171c",stroke:"#4a505a","stroke-width":1.5},g);
+    mk("circle",{cx:107,cy:128,r:11,fill:"url(#lens)"},g);
+    mk("path",{d:"M101 124 L107 119 L113 124",fill:"none",stroke:"#ffffff",opacity:.55,"stroke-width":1.2},g);
+    // dải demi: lớp viền mờ, lớp hào quang, lớp lõi
+    const base=mk("g",{},g), glow=mk("g",{filter:"url(#glow)"},g), core=mk("g",{},g);
+    for(const L of LIGHT){
+      const p=mk("path",{d:L.d,fill:"none",stroke:"#2c2e35","stroke-width":L.w+1.5,"stroke-linecap":"round","stroke-linejoin":"round"},base);
+      const len=p.getTotalLength(), n=Math.max(6,Math.round(len/(L.gap?4:3.2))), step=len/n;
+      for(let i=0;i<n;i++){
+        const a=p.getPointAtLength(i*step), b=p.getPointAtLength(Math.min(len,(i+1)*step-(L.gap||0)));
+        const at={x1:a.x,y1:a.y,x2:b.x,y2:b.y,"stroke-linecap":L.gap?"butt":"round"};
+        const gl=mk("line",{...at,stroke:"none","stroke-width":L.w*2.6},glow);
+        const co=mk("line",{...at,stroke:"#33353d","stroke-width":L.w},core);
+        LED[s].push({g:gl,c:co,pos:(i+.5)/n});
+      }
+    }
+  }
+  // đèn hậu (nhìn từ phía sau xe), vẽ bên trái rồi lật gương
+  const RHOUSE="M196 22 L150 27 Q112 33 84 50 L56 74 Q52 79 58 81 L110 70 L196 54 Z";
+  const RLIGHT=[{d:"M190 31 L150 36 Q118 41 92 56 L66 75",w:6},{d:"M186 47 L146 53 L108 64",w:4,gap:1.4}];
+  for(const s of["BL","BR"]){
+    const g=$("#rear"+s.slice(1));
+    mk("path",{d:RHOUSE,fill:"#1a0c0c",stroke:"#3a2626","stroke-width":1.4},g);
+    TINT[s]=mk("path",{d:RHOUSE,fill:"#000","fill-opacity":0},g);
+    const base=mk("g",{},g), glow=mk("g",{filter:"url(#glow)"},g), core=mk("g",{},g);
+    for(const L of RLIGHT){
+      const p=mk("path",{d:L.d,fill:"none",stroke:"#2c2228","stroke-width":L.w+1.5,"stroke-linecap":"round","stroke-linejoin":"round"},base);
+      const len=p.getTotalLength(), n=Math.max(6,Math.round(len/(L.gap?4:3.2))), step=len/n;
+      for(let i=0;i<n;i++){
+        const a=p.getPointAtLength(i*step), b=p.getPointAtLength(Math.min(len,(i+1)*step-(L.gap||0)));
+        const at={x1:a.x,y1:a.y,x2:b.x,y2:b.y,"stroke-linecap":L.gap?"butt":"round"};
+        LED[s].push({g:mk("line",{...at,stroke:"none","stroke-width":L.w*2.6},glow),c:mk("line",{...at,stroke:"#33353d","stroke-width":L.w},core),pos:(i+.5)/n});
+      }
+    }
+  }
+})();
+const mix=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t);
+function fxColor(code,spd,now){const e=EFFECTS.find(x=>x[0]===code);if(!e)return[[150,150,150],1];
+  const cols=e[3].map(hex2rgb),per=2600-spd*22,ph=now/per;
+  if(e[2]==="jump")return[cols[Math.floor(ph)%cols.length],1];
+  if(e[2]==="fade"){const k=Math.floor(ph)%cols.length;return[mix(cols[k],cols[(k+1)%cols.length],ph%1),1];}
+  if(e[2]==="breath")return[cols[0],.12+.88*(.5-.5*Math.cos(ph*Math.PI*2))];
+  const k=Math.floor(ph*2);return[cols[Math.floor(k/2)%cols.length],k%2?0:1];}
+function render(now){
+  for(const s of KEYS){
+    const st=S[s];let col=[0,0,0],k=0,sweep=null,per=null;
+    const ts=TURN.sideState(s,now),other=TURN.active&&!TURN.keys.includes(s)&&!isRear(s);
+    const sh=SHOW.sideState(s,now);
+    if(sh){col=sh.col;k=sh.k;sweep=sh.sweep;}
+    else if(ts){col=hex2rgb($("#turnCol").value);k=ts.on?1:0;sweep=ts.on?ts.prog:null;}
+    else if(other&&$("#otherSide").value==="off")k=0;
+    else if(st.on){
+      const cm=st.fxk&&CHASE[st.fxk];
+      if(cm){const ph=now/(2600-st.spd*22);per=pos=>stripCol(cm.kind,pos,ph,cm.v);k=st.bri/100;col=per(.5)[0];}
+      else if(st.fx!=null){const[c,a]=fxColor(st.fx,st.spd,now);col=c;k=a*st.bri/100;}else{col=st.rgb;k=st.bri/100;}
+      if(other&&$("#otherSide").value==="dim")k*=.2;
+      if(MUSIC.on&&MUSIC.level!=null){per=null;k*=MUSIC.vis(s);if(MUSIC.mode==="hue"&&!locked(s))col=hsv(MUSIC.hue,1,1);}
+    }
+    const coreOn=mix(col,[255,255,255],.35);
+    for(const L of LED[s]){let c=col,cc=coreOn,kk=k;
+      if(per){const[pc,a]=per(L.pos);c=pc;cc=mix(pc,[255,255,255],.3);kk=k*a;}
+      if(sweep!=null)kk=L.pos<=sweep?1:.04;
+      const on=kk>.03;
+      L.c.setAttribute("stroke",on?`rgb(${cc.map(x=>Math.round(x*(.3+.7*kk)))})`:"#33353d");
+      L.g.setAttribute("stroke",on?`rgba(${c.map(Math.round)},${(.9*kk).toFixed(2)})`:"none");}
+    TINT[s].setAttribute("fill",`rgb(${col.map(Math.round)})`);TINT[s].setAttribute("fill-opacity",(sweep!=null?.1:.12*k).toFixed(3));
+  }
+  render.t=(render.t||0)+1;if(render.t%15===0)updStatus();
+  requestAnimationFrame(render);
+}
+function updStatus(){
+  let txt;
+  if(SHOW.active)txt="<b>Đang chạy màn chào</b>";
+  else if(TURN.active)txt=TURN.sides.length===2?"<b>Đang nháy cảnh báo</b> hai bên":`<b>Đang xi nhan ${TURN.sides[0]==="L"?"trái":"phải"}</b>`;
+  else if(MUSIC.on)txt="<b>Đang nháy theo nhạc</b>";
+  else{const st=cur(), lbl=({F:"Đèn trước",B:"Đèn hậu",FB:"Trước + sau"})[zone]+" · "+({LR:"cả hai bên",L:"trái",R:"phải"})[side];
+    if(!st.on)txt=`${lbl}: <b>đang tắt</b>`;
+    else if(st.fx!=null){const cm=st.fxk&&CHASE[st.fxk];txt=`${lbl}: <b>${esc(cm?cm.fam+" "+cm.n:(EFFECTS.find(e=>e[0]===st.fx)?.[1]||"Hiệu ứng "+st.fx))}</b>`;}
+    else txt=`${lbl}: <b>${colorName(st.rgb)}</b> · sáng ${st.bri}%`;}
+  $("#status").innerHTML=txt;
+}
+
+/* ===== MÀU ===== */
+const wheel=$("#wheel"),wc=wheel.querySelector("canvas"),wx=wc.getContext("2d");
+(function(){const W=wc.width,R=W/2,img=wx.createImageData(W,W);
+  for(let y=0;y<W;y++)for(let x=0;x<W;x++){const dx=x-R,dy=y-R,d=Math.hypot(dx,dy),o=(y*W+x)*4;if(d>R)continue;
+    const[r,g,b]=hsv((Math.atan2(dy,dx)*180/Math.PI+360)%360,Math.min(1,d/R),1);img.data[o]=r;img.data[o+1]=g;img.data[o+2]=b;img.data[o+3]=255;}
+  wx.putImageData(img,0,0);})();
+function setColorUI(rgb){const[h,s]=rgb2hs(rgb),a=h*Math.PI/180,k=$("#knob");k.style.left=(50+Math.cos(a)*s*48)+"%";k.style.top=(50+Math.sin(a)*s*48)+"%";k.style.background=rgb2hex(rgb);
+  $$("#pal button").forEach(b=>b.classList.toggle("on",b.dataset.c===rgb2hex(rgb)));}
+function setPowerUI(on){$("#pw").classList.toggle("on",on);$("#pwTxt").textContent=on?"Đang bật":"Đang tắt";}
+function applyColor(rgb){setColorUI(rgb);setPowerUI(true);cmdColor(target,rgb,+$("#bri").value);$$(".fx").forEach(f=>f.classList.remove("on"));}
+let wDown=false;
+const pick=e=>{const r=wheel.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2;
+  applyColor(hsv((Math.atan2(dy,dx)*180/Math.PI+360)%360,Math.min(1,Math.hypot(dx,dy)/(r.width/2)),1));};
+wheel.addEventListener("pointerdown",e=>{wDown=true;wheel.setPointerCapture(e.pointerId);pick(e);});
+wheel.addEventListener("pointermove",e=>{if(wDown)pick(e);});
+wheel.addEventListener("pointerup",()=>wDown=false);
+$("#pal").innerHTML=PALETTE.map(([n,c])=>`<button data-c="${c}"><i style="background:${c};--c:${c}"></i>${n}</button>`).join("");
+$$("#pal button").forEach(b=>b.onclick=()=>applyColor(hex2rgb(b.dataset.c)));
+$("#bri").addEventListener("input",e=>{$("#briO").textContent=e.target.value+"%";cmdBri(target,+e.target.value);});
+$("#pw").onclick=()=>{const on=!$("#pw").classList.contains("on");setPowerUI(on);cmdPower(target,on);};
+
+/* ===== HIỆU ỨNG ===== */
+$("#fxg").innerHTML=FX_GROUPS.map(([g,list])=>`<h3>${g}</h3><div class="fxs">${list.map(([c,n,,cols])=>`<button class="fx" data-code="${c}" data-key="b${c}"><i style="background:linear-gradient(90deg,${(cols.length>1?cols:[cols[0],cols[0]]).join(",")})"></i>${n}</button>`).join("")}</div>`).join("");
+$("#chaseList").innerHTML=CHASE_FAM.map(([n,codes,,cols],i)=>`<details class="fam" ${i<1?"open":""}><summary><span><i style="background:linear-gradient(90deg,${cols.join(",")})"></i>${n}<small>${codes.length} kiểu</small></span></summary><div class="chips">${codes.map((c,j)=>`<button class="fx" data-code="${c}" data-key="s${c}" aria-label="${n} ${j+1}">${j+1}</button>`).join("")}</div></details>`).join("");
+$$(".fx").forEach(b=>b.onclick=()=>{$$(".fx").forEach(f=>f.classList.toggle("on",f===b));setPowerUI(true);cmdFx(target,+b.dataset.code,b.dataset.key);cmdSpd(target,+$("#spd").value);});
+$("#spd").addEventListener("input",e=>{$("#spdO").textContent=e.target.value;cmdSpd(target,+e.target.value);});
+$("#fxCodeBtn").onclick=()=>{const v=+$("#fxCode").value;if($("#fxCode").value!==""&&v>=0&&v<=255){cmdFx(target,v,null);toast("Đã gửi mã hiệu ứng "+v);}else toast("Mã phải từ 0 đến 255");};
+
+/* ===== CHỌN BÊN ===== */
+function syncSideUI(){const s=cur();setColorUI(s.rgb);setPowerUI(s.on);$("#bri").value=s.bri;$("#briO").textContent=s.bri+"%";$("#spd").value=s.spd;$("#spdO").textContent=s.spd;
+  $$(".fx").forEach(f=>f.classList.toggle("on",!!s.fxk&&f.dataset.key===s.fxk));updStatus();}
+function setTarget(){target=zoneKeys(zone,side);syncSideUI();
+  const ds=devsFor(target);
+  if(side!=="LR"&&ds.length&&ds.every(d=>covers(d).length===2))toast("Đèn này chỉ có 1 bộ điều khiển cho cả hai bên, nên chỉnh bên nào thì cả hai bên cùng đổi");
+  if(zone!=="F"&&LOCK.on)lockMsg("Đèn hậu đang khoá màu đỏ (an toàn khi đi đường)");}
+$$("#side button").forEach(b=>b.onclick=()=>{$$("#side button").forEach(x=>x.classList.toggle("on",x===b));side=b.dataset.t;setTarget();});
+$$("#zone button").forEach(b=>b.onclick=()=>{$$("#zone button").forEach(x=>x.classList.toggle("on",x===b));zone=b.dataset.z;setTarget();});
+
+/* ===== XI NHAN ===== */
+const TURN={active:false,sides:[],keys:[],rear:store.get("rearTurn",true),anchor:0,timer:null,phaseOn:null,taps:[],saved:null,
+  get period(){return+$("#per").value;},get duty(){return+$("#duty").value/100;},get lat(){return+$("#lat").value;},
+  sideState(s,now){if(!this.active||!this.keys.includes(s))return null;let t=(now-this.anchor)%this.period;if(t<0)t+=this.period;const on=this.period*this.duty;return{on:t<on,prog:Math.min(1,t/(on*.6))};},
+  devs(){return devsFor(this.keys);},
+  start(sides){
+    const w=$("#turnWarn");
+    if(sides.length===1&&devices.length&&devsFor(sides[0]).length&&devsFor(sides[0]).every(d=>covers(d).length===2)){w.hidden=false;w.textContent="Bạn chỉ có 1 bộ điều khiển cho cả hai bên, nên khi rẽ cả hai dải demi sẽ cùng nháy. Muốn nháy riêng từng bên thì cần 2 bộ điều khiển.";}
+    else if(!devices.length){w.hidden=false;w.textContent="Chưa kết nối đèn. Đang chạy xem trước trên hình. Vào mục Kết nối để nối với đèn thật.";}
+    else w.hidden=true;
+    SHOW.cancel();if(MUSIC.on)MUSIC.stop();
+    if(this.active)restoreDemi();
+    this.sides=sides;this.keys=this.rear?[...sides,...sides.map(k=>"B"+k)]:sides.slice();this.active=true;
+    if(!this.anchor||performance.now()-this.anchor>60000)this.anchor=performance.now()+30;
+    $("#tL").classList.toggle("on",sides.join()==="L");$("#tR").classList.toggle("on",sides.join()==="R");$("#tH").classList.toggle("on",sides.length===2);
+    for(const s of["L","R"].filter(s=>!sides.includes(s)))for(const d of demiDevs().filter(d=>covers(d).length===1&&covers(d)[0]===s)){
+      const m=$("#otherSide").value;if(m==="off")d.push("color",fill(d.P.color,{r:0,g:0,b:0}));if(m==="dim")d.push("bri",fill(d.P.bri,{i:Math.max(1,Math.round(S[s].bri*.2))}));}
+    for(const d of this.devs()){d.push("pwr",Uint8Array.from(d.P.on));d.push("bri",fill(d.P.bri,{i:100}));}
+    this.phaseOn=null;this.loop();updStatus();
+  },
+  loop(){clearTimeout(this.timer);if(!this.active)return;
+    const now=performance.now()+this.lat,per=this.period,onT=per*this.duty;let t=(now-this.anchor)%per;if(t<0)t+=per;
+    const on=t<onT;
+    if(on!==this.phaseOn){this.phaseOn=on;const[r,g,b]=on?hex2rgb($("#turnCol").value):[0,0,0];for(const d of this.devs())if(d.P.color)d.push("turn",fill(d.P.color,{r,g,b}));}
+    this.timer=setTimeout(()=>this.loop(),Math.max(4,Math.min(on?onT-t:per-t,40)));},
+  stop(){if(!this.active)return;this.active=false;clearTimeout(this.timer);$$(".arw").forEach(b=>b.classList.remove("on"));$("#turnWarn").hidden=true;restoreDemi();updStatus();},
+  tap(){const t=performance.now();this.taps=this.taps.filter(x=>t-x<6000);this.taps.push(t);
+    const iv=[];for(let i=1;i<this.taps.length;i++){const d=this.taps[i]-this.taps[i-1];if(d>300&&d<1500)iv.push(d);}
+    if(iv.length>=2){iv.sort((a,b)=>a-b);const p=Math.round(iv[Math.floor(iv.length/2)]/10)*10;$("#per").value=p;showTurnVals();saveTurn();}
+    this.anchor=t;this.phaseOn=null;
+    const n=this.taps.length;$("#padSub").textContent=n<4?`${n} lần – chạm tiếp`:"Đã khớp nhịp";
+    if(this.active)this.loop();}
+};
+function showTurnVals(){const p=+$("#per").value;$("#perO").textContent=p+" ms";$("#bpmV").textContent=Math.round(60000/p);$("#dutyO").textContent=$("#duty").value+"%";$("#latO").textContent=$("#lat").value+" ms";}
+function saveTurn(){store.set("turn",{per:$("#per").value,duty:$("#duty").value,lat:$("#lat").value,col:$("#turnCol").value,other:$("#otherSide").value});}
+const tog=sides=>()=>TURN.active&&TURN.sides.join()===sides.join()?TURN.stop():TURN.start(sides);
+$("#tL").onclick=tog(["L"]);$("#tR").onclick=tog(["R"]);$("#tH").onclick=tog(["L","R"]);
+$("#pad").addEventListener("pointerdown",e=>{e.preventDefault();const p=$("#pad");p.classList.remove("hit");void p.offsetWidth;p.classList.add("hit");TURN.tap();});
+["per","duty","lat"].forEach(id=>$("#"+id).addEventListener("input",()=>{showTurnVals();saveTurn();TURN.phaseOn=null;}));
+$("#turnCol").addEventListener("input",()=>{TURN.phaseOn=null;saveTurn();});
+$("#otherSide").addEventListener("change",saveTurn);
+function rearTurnUI(){$("#rearTurn").classList.toggle("on",TURN.rear);}
+$("#rearTurn").onclick=()=>{TURN.rear=!TURN.rear;store.set("rearTurn",TURN.rear);rearTurnUI();if(TURN.active){const sd=TURN.sides;TURN.stop();TURN.start(sd);}};
+rearTurnUI();
+{const t=store.get("turn",null);if(t){$("#per").value=t.per;$("#duty").value=t.duty;$("#lat").value=t.lat;$("#turnCol").value=t.col;$("#otherSide").value=t.other||"keep";}showTurnVals();}
+
+/* ===== NHẠC ===== */
+const MUSIC={on:false,level:null,mode:"pulse",hue:0,last:0,avg:.02,lr:[0,0],
+  vis(s){return .1+.9*(this.mode==="split"?this.lr[s.endsWith("L")?0:1]:this.level);},
+  async start(){
+    if(!navigator.mediaDevices?.getUserMedia)return toast("Trình duyệt này không cho dùng micro");
+    try{this.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});}
+    catch(e){return toast("Chưa được phép dùng micro. Hãy cho phép rồi thử lại.");}
+    this.ctx=new(window.AudioContext||window.webkitAudioContext)();const src=this.ctx.createMediaStreamSource(this.stream);
+    this.an=this.ctx.createAnalyser();this.an.fftSize=1024;src.connect(this.an);this.buf=new Uint8Array(this.an.frequencyBinCount);
+    SHOW.cancel();if(TURN.active)TURN.stop();
+    this.on=true;$("#micBtn").classList.add("on");$("#micTxt").textContent="Đang nghe… chạm để dừng";this.tick();},
+  stop(){this.on=false;this.level=null;$("#micBtn").classList.remove("on");$("#micTxt").textContent="Chạm để bắt đầu";
+    this.stream?.getTracks().forEach(t=>t.stop());this.ctx?.close();$("#lvl").style.width="0";
+    restoreDemi();},
+  tick(){if(!this.on||!this.an)return;this.an.getByteFrequencyData(this.buf);
+    const n=this.buf.length,sens=+$("#sens").value/100;let lo=0,hi=0;
+    for(let i=1;i<n;i++){const v=this.buf[i]/255;if(i<n*.08)lo+=v;else if(i<n*.4)hi+=v;}lo/=n*.08;hi/=n*.32;
+    const e=lo*.65+hi*.35;this.avg=this.avg*.97+e*.03;
+    const l=clamp((e-this.avg*.8)/(.25*(1.1-sens)+.02),0,1);this.level=this.level==null?l:Math.max(l,this.level*.82);
+    this.lr=[clamp(lo*3.2*sens,0,1),clamp(hi*4.8*sens,0,1)];$("#lvl").style.width=this.level*100+"%";
+    if(this.mode==="hue")this.hue=(this.hue+.6+this.level*6)%360;
+    const now=performance.now();
+    if(now-this.last>90){this.last=now;
+      for(const d of demiDevs()){const s=covers(d)[0],k=this.mode==="split"?this.lr[s.endsWith("L")?0:1]:this.level;
+        const base=this.mode==="hue"&&!locked(s)?hsv(this.hue,1,1):S[s].rgb,c=base.map(x=>Math.round(x*((locked(s)?.3:.08)+(locked(s)?.7:.92)*k)));
+        d.push("music",fill(d.P.color,{r:c[0],g:c[1],b:c[2]}));}}
+    requestAnimationFrame(()=>this.tick());}
+};
+$("#micBtn").onclick=()=>MUSIC.on?MUSIC.stop():MUSIC.start();
+$$("#modes .mode").forEach(b=>b.onclick=()=>{$$("#modes .mode").forEach(x=>x.classList.toggle("on",x===b));MUSIC.mode=b.dataset.m;});
+$("#cmicS").addEventListener("input",e=>devsFor(target).filter(d=>d.P.mic).forEach(d=>d.push("micS",fill(MIC.sens,{v:+e.target.value}))));
+$("#cmicOn").onclick=()=>{const ds=devsFor(target).filter(d=>d.P.mic);if(!ds.length)return toast("Bộ điều khiển hiện tại không có micro");ds.forEach(d=>d.push("mic",Uint8Array.from(MIC.on)));toast("Đã bật micro của bộ điều khiển");};
+$("#cmicOff").onclick=()=>devsFor(target).filter(d=>d.P.mic).forEach(d=>d.push("mic",Uint8Array.from(MIC.off)));
+
+/* ===== KIỂU YÊU THÍCH + HẸN GIỜ ===== */
+function renderScenes(){
+  const list=store.get("scenes",[]),box=$("#scenes");
+  box.innerHTML=list.length?list.map((sc,i)=>`<div class="scene"><div><b>${esc(sc.name)}</b><div class="pv">${KEYS.filter(k=>sc[k]).map(k=>`<i style="background:${rgb2hex(sc[k].rgb)}"></i>`).join("")}</div></div><div style="display:flex;gap:6px"><button class="btn sm fire" data-use="${i}">Dùng</button><button class="btn sm ghost bad" data-del="${i}">Xoá</button></div></div>`).join(""):'<p class="empty">Chưa lưu kiểu nào.</p>';
+  box.querySelectorAll("[data-use]").forEach(b=>b.onclick=()=>{const sc=store.get("scenes",[])[+b.dataset.use];
+    for(const s of KEYS.filter(k=>sc[k])){const st=sc[s];if(!st.on)cmdPower(s,false);else if(st.fx!=null){cmdFx(s,st.fx,st.fxk||null);cmdSpd(s,st.spd);cmdBri(s,st.bri);}else cmdColor(s,st.rgb,st.bri);}
+    syncSideUI();toast("Đã bật kiểu "+sc.name);});
+  box.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{const l=store.get("scenes",[]);l.splice(+b.dataset.del,1);store.set("scenes",l);renderScenes();});
+}
+$("#sceneSave").onclick=()=>{const l=store.get("scenes",[]),n=$("#sceneName").value.trim()||"Kiểu "+(l.length+1);l.push({name:n,...Object.fromEntries(KEYS.map(k=>[k,{...S[k]}]))});store.set("scenes",l);$("#sceneName").value="";renderScenes();toast("Đã lưu kiểu "+n);};
+let tmr=null;
+$("#tmrStart").onclick=()=>{const m=+$("#tmrMin").value;if(!(m>0))return toast("Nhập số phút");const end=Date.now()+m*60000;clearInterval(tmr);
+  const tick=()=>{const left=end-Date.now();if(left<=0){clearInterval(tmr);tmr=null;cmdPower("ALL",false);setPowerUI(cur().on);$("#tmrInfo").textContent="Đèn đã tắt theo hẹn giờ.";return;}
+    $("#tmrInfo").textContent=`Đèn sẽ tắt sau ${Math.floor(left/60000)} phút ${Math.floor(left/1000)%60} giây`;};tick();tmr=setInterval(tick,1000);toast("Đã hẹn giờ "+m+" phút");};
+$("#tmrStop").onclick=()=>{clearInterval(tmr);tmr=null;$("#tmrInfo").textContent="Đã huỷ hẹn giờ.";};
+
+/* ===== BI CẦU ===== */
+const HL={
+  st:Object.assign({val:40,max:100,inv:false,home:null,mem:{solo:null,duo:null}},store.get("hl",{})),
+  go(v){v=clamp(Math.round(v),0,this.st.max);this.draw(v);for(const d of this.devs())d.push("hl",fill(d.P.bri,{i:this.out(v)}));},
+  devs(){return devices.filter(d=>d.side==="HL");},
+  save(){store.set("hl",this.st);},
+  out(v){return this.st.inv?100-v:v;},
+  send(v,quiet){
+    v=clamp(Math.round(v),0,this.st.max);this.st.val=v;this.save();this.ui();
+    const ds=this.devs();
+    if(!ds.length){if(!quiet)toast("Chưa có đèn bi cầu. Vào Kết nối, chọn \"Đèn bi cầu\" cho thiết bị đó");return;}
+    for(const d of ds)d.push("hl",fill(d.P.bri,{i:this.out(v)}));
+  },
+  async test(d){const v=this.st.val,up=clamp(v+10,0,this.st.max);
+    d.push("hl",fill(d.P.bri,{i:this.out(up)}));await new Promise(r=>setTimeout(r,1500));d.push("hl",fill(d.P.bri,{i:this.out(v)}));
+    toast("Đã gửi lệnh thử. Nếu motor không chạy, đổi Loại bộ điều khiển rồi thử lại");},
+  draw(v){const a=(v-50)/50*7*Math.PI/180,y=52-Math.tan(a)*286,h=Math.tan(4*Math.PI/180)*286;
+    $("#beamP").setAttribute("points",`34,52 320,${(y-h).toFixed(1)} 320,${(y+h).toFixed(1)}`);$("#hlVal").textContent=v;},
+  ui(){const st=this.st;$("#hlSl").max=st.max;$("#hlSl").value=st.val;this.draw(st.val);
+    $("#hlMax").value=st.max;$("#hlMaxO").textContent=st.max;$("#hlInv").classList.toggle("on",st.inv);
+    $("#hlHome").innerHTML=st.home==null?"Chưa có vị trí mặc định. Canh đèn xong bấm <b>SET</b>.":`Vị trí mặc định: <b>mức ${+st.home}</b>. Mỗi khi app kết nối, đèn tự về mức này.`;
+    $$("#hlPre button[data-v]").forEach(b=>{const n=+b.dataset.v;b.disabled=n>st.max;b.classList.toggle("on",n===st.val);});
+    $("#hlMem").innerHTML=[["solo","Đi một mình"],["duo","Chở người / chở đồ"]].map(([k,n])=>`<div><b>${n}</b><small>${st.mem[k]==null?"Chưa lưu":"Mức "+st.mem[k]}</small><button class="btn sm fire" data-use="${k}" ${st.mem[k]==null?"disabled":""}>Dùng</button><button class="btn sm ghost" data-sv="${k}">Lưu mức hiện tại</button></div>`).join("");
+    $$("#hlMem [data-use]").forEach(b=>b.onclick=()=>{this.send(this.st.mem[b.dataset.use]);toast("Đã chuyển về mức "+this.st.val);});
+    $$("#hlMem [data-sv]").forEach(b=>b.onclick=()=>{this.st.mem[b.dataset.sv]=this.st.val;this.save();this.ui();toast("Đã lưu mức "+this.st.val);});}
+};
+$("#hlPre").innerHTML=[0,10,20,30,40,50,60,70,80,90,100].map(v=>`<button data-v="${v}">${v}</button>`).join("")+`<button id="hlSet" aria-label="Lưu vị trí mặc định">SET</button>`;
+$$("#hlPre button[data-v]").forEach(b=>b.onclick=()=>HL.send(+b.dataset.v));
+$("#hlSl").addEventListener("input",e=>HL.draw(+e.target.value));
+$("#hlSl").addEventListener("change",e=>HL.send(+e.target.value));
+$("#hlUp").onclick=()=>HL.send(HL.st.val+5);
+$("#hlDn").onclick=()=>HL.send(HL.st.val-5);
+$("#hlMax").addEventListener("input",e=>{$("#hlMaxO").textContent=e.target.value;});
+$("#hlMax").addEventListener("change",e=>{HL.st.max=+e.target.value;if(HL.st.home!=null&&HL.st.home>HL.st.max)HL.st.home=HL.st.max;if(HL.st.val>HL.st.max)HL.send(HL.st.max,true);else{HL.save();HL.ui();}});
+$("#hlInv").onclick=()=>{HL.st.inv=!HL.st.inv;HL.save();HL.ui();toast(HL.st.inv?"Đã đảo chiều nâng/hạ":"Đã bỏ đảo chiều");};
+$("#hlSet").onclick=()=>{HL.st.home=HL.st.val;HL.save();HL.send(HL.st.val,true);HL.ui();toast("Đã SET vị trí mặc định: mức "+HL.st.val);};
+HL.ui();
+function lockUI(){$("#rearLock").classList.toggle("on",LOCK.on);}
+$("#rearLock").onclick=()=>{setLock(!LOCK.on);lockUI();syncSideUI();toast(LOCK.on?"Đã khoá đèn hậu: luôn đỏ, luôn sáng":"Đã mở khoá đèn hậu. Chỉ đổi màu khi xe đứng yên hoặc trưng bày.");};
+lockUI();
+
+/* ===== MÀN CHÀO KHỞI ĐỘNG ===== */
+function restoreDemi(){for(const d of demiDevs()){const st=S[covers(d)[0]];
+  if(!st.on){d.push("pwr",Uint8Array.from(d.P.off));continue;}
+  pushState(d,["pwr","look","bri"]);}}
+const SHOW={active:false,t0:0,timers:[],auto:store.get("showAuto",false),withHl:store.get("showHl",true),
+  W:[255,255,255],A:[255,140,0],
+  userCol(s){const st=S[s];return st.fx!=null?this.W:st.rgb;},
+  wOf(k){return isRear(k)?RED:this.W;}, // đèn hậu chào bằng màu đỏ, không chiếu trắng ra sau
+  sideState(s,now){if(!this.active)return null;const t=now-this.t0,st=S[s];
+    if(t<1200)return{col:this.wOf(s),k:1,sweep:t/1200};
+    if(t<1900){const u=t-1200;return{col:this.wOf(s),k:(u<200||(u>=350&&u<550))?1:0,sweep:null};}
+    if(t<2900){const slot=Math.floor((t-1900)/250);return{col:this.A,k:(s.endsWith("L")?slot%2===0:slot%2===1)?1:0,sweep:null};}
+    return{col:this.userCol(s),k:st.on?st.bri/100:0,sweep:t<3900?(t-2900)/1000:null};},
+  at(ms,fn){this.timers.push(setTimeout(fn,ms));},
+  cancel(){if(!this.active)return;this.timers.forEach(clearTimeout);this.timers=[];this.active=false;restoreDemi();if(HL.devs().length)HL.send(HL.st.home??HL.st.val,true);updStatus();},
+  run(){
+    if(this.active)return;if(MUSIC.on)MUSIC.stop();if(TURN.active)TURN.stop();
+    this.active=true;this.t0=performance.now();this.timers=[];
+    const ds=demiDevs(),col=(d,[r,g,b])=>fill(d.P.color,{r,g,b}),bri=(d,i)=>fill(d.P.bri,{i}),all=(k,f)=>ds.forEach(d=>d.push(k,f(d)));
+    // 1. quét sáng trắng (đèn một màu: sáng dần)
+    all("pwr",d=>Uint8Array.from(d.P.on));all("show",d=>col(d,[0,0,0]));
+    this.at(30,()=>{all("show",d=>col(d,this.wOf(covers(d)[0])));all("bri",d=>bri(d,5));});
+    [20,40,60,80,100].forEach((v,i)=>this.at(200+i*200,()=>all("bri",d=>bri(d,v))));
+    // 2. chớp 2 lần
+    [[1200,1],[1400,0],[1550,1],[1750,0]].forEach(([t,on])=>this.at(t,()=>all("show",d=>col(d,on?this.wOf(covers(d)[0]):[0,0,0]))));
+    // 3. chạy trái – phải (1 bộ điều khiển: nháy cả hai)
+    for(let k=0;k<4;k++)this.at(1900+k*250,()=>ds.forEach(d=>{const leftNow=k%2===0,on=(d.side==="R"||d.side==="BR")?!leftNow:leftNow;d.push("show",col(d,on?this.A:[0,0,0]));}));
+    // 4. sáng dần về màu của bạn
+    this.at(2900,()=>ds.forEach(d=>{d.push("show",col(d,this.userCol(covers(d)[0])));d.push("bri",bri(d,8));}));
+    [35,70,100].forEach((p,i)=>this.at(3150+i*250,()=>ds.forEach(d=>{const st=S[covers(d)[0]];d.push("bri",bri(d,Math.max(1,Math.round(st.bri*p/100))));})));
+    this.at(3950,restoreDemi);
+    // bi cầu: nâng lên – hạ xuống – về vị trí SET
+    const home=HL.st.home??HL.st.val;
+    if(this.withHl){this.at(0,()=>HL.go(HL.st.max));this.at(1400,()=>HL.go(0));this.at(2800,()=>HL.send(home,true));}
+    else if(HL.st.home!=null)HL.send(home,true);
+    this.at(4100,()=>{this.active=false;updStatus();});
+    updStatus();
+  }
+};
+function showToggles(){$("#showAuto").classList.toggle("on",SHOW.auto);$("#showHl").classList.toggle("on",SHOW.withHl);}
+$("#showBtn").onclick=()=>SHOW.run();$("#showQuick").onclick=()=>SHOW.run();
+$("#showAuto").onclick=()=>{SHOW.auto=!SHOW.auto;store.set("showAuto",SHOW.auto);showToggles();toast(SHOW.auto?"Màn chào sẽ tự chạy khi kết nối đèn":"Đã tắt tự chạy màn chào");};
+$("#showHl").onclick=()=>{SHOW.withHl=!SHOW.withHl;store.set("showHl",SHOW.withHl);showToggles();};
+showToggles();
+let readyT,autoShown=false;
+function onDeviceReady(){clearTimeout(readyT);readyT=setTimeout(()=>{
+  if(SHOW.auto&&!autoShown){autoShown=true;SHOW.run();} // chỉ tự chạy 1 lần, nối lại do rớt sóng thì không chạy lại
+  else if(HL.st.home!=null&&HL.devs().length)HL.send(HL.st.home,true);},900);}
+
+/* ===== KẾT NỐI ===== */
+function renderDevs(){
+  $("#devs").innerHTML=devices.length?devices.map(d=>`<div class="dev" data-id="${d.id}">
+    <div class="top"><div><div class="nm">${esc(d.name)}</div><div class="st ${d.virtual||d.char?"ok":""}">${d.virtual?"Đèn ảo":d.char?"Đã kết nối":"Đang kết nối…"}</div></div><button class="btn sm ghost bad" data-x>Ngắt</button></div>
+    <label>Đèn này điều khiển ${d.side?"":`<b style="color:var(--bad)">– hãy chọn trước khi dùng</b>`}</label><select data-side><option value="">Chưa chọn (không gửi lệnh)</option><option value="LR">Demi trước – cả hai bên</option><option value="L">Demi trước – trái</option><option value="R">Demi trước – phải</option><option value="BLR">Đèn hậu – cả hai bên</option><option value="BL">Đèn hậu – trái</option><option value="BR">Đèn hậu – phải</option><option value="HL">Đèn bi cầu (nâng/hạ)</option></select>
+    <label>Loại bộ điều khiển <span style="opacity:.7">(đổi nếu đèn không phản ứng)</span></label><select data-prof>${Object.entries(P).map(([k,v])=>`<option value="${k}">${esc(v.label)}</option>`).join("")}</select>
+    <button class="btn sm wide" data-test style="margin-top:10px" ${d.side?"":"disabled"}>${d.side==="HL"?"Thử: nâng nhẹ rồi hạ lại":"Nháy thử 3 lần"}</button></div>`).join(""):'<p class="empty">Chưa có đèn nào được kết nối.</p>';
+  devices.forEach(d=>{const el=$(`.dev[data-id="${d.id}"]`);
+    const sd=el.querySelector("[data-side]"),pf=el.querySelector("[data-prof]");sd.value=d.side;pf.value=d.profile;
+    sd.onchange=()=>{d.side=sd.value;updConn();saveDevPrefs();renderDevs();if(d.side==="HL")toast("Đã đặt làm đèn bi cầu. Vào tab Bi cầu để chỉnh");else if(d.side)toast("Đã đặt làm demi. Bấm Nháy thử để kiểm tra");};
+    pf.onchange=()=>{d.profile=pf.value;saveDevPrefs();toast("Đã đổi loại. Bấm Nháy thử để kiểm tra");};
+    el.querySelector("[data-x]").onclick=()=>disconnect(d);
+    el.querySelector("[data-test]").onclick=async()=>{if(!d.side)return;if(d.side==="HL")return HL.test(d);const w=covers(d).some(isRear)?fill(d.P.color,{r:255,g:0,b:0}):fill(d.P.color,{r:255,g:255,b:255}),z=fill(d.P.color,{r:0,g:0,b:0});d.push("pwr",Uint8Array.from(d.P.on));
+      for(let i=0;i<3;i++){d.push("ta"+i,w);await new Promise(r=>setTimeout(r,280));d.push("tb"+i,z);await new Promise(r=>setTimeout(r,280));}
+      pushState(d,["pwr","look","bri"]);};});
+  $("#advDev").innerHTML=devices.map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join("")||"<option>Chưa có đèn</option>";
+  updConn();
+}
+function updConn(){const n=devices.filter(d=>d.virtual||d.char).length,p=$("#connPill");p.classList.toggle("ok",n>0);p.querySelector("span").textContent=n?`Đã nối ${n} đèn`:"Chưa kết nối";}
+const devKey=d=>d.bt?.id?"id:"+d.bt.id:"name:"+d.name; // khoá theo mã thiết bị: 2 bộ trùng tên không bị lẫn vai trò
+function saveDevPrefs(){const m=store.get("devprefs2",{});devices.forEach(d=>{if(!d.virtual)m[devKey(d)]={side:d.side,profile:d.profile};});store.set("devprefs2",m);}
+function applyDevPrefs(d){const m=store.get("devprefs2",{})[devKey(d)];if(m){d.side=m.side||"";if(P[m.profile])d.profile=m.profile;}
+  if(!d.side)setTimeout(()=>{go("dev");toast("Chọn \"Đèn này điều khiển\" cho "+d.name+" trước khi dùng");},300);}
+async function connect(){
+  if(!navigator.bluetooth)return toast("Trình duyệt này không có Bluetooth. Xem hướng dẫn ở đầu trang.");
+  let bt;try{bt=await pickDevice();}
+  catch(e){if(e.name!=="NotFoundError")toast(e.message);return;}
+  await addBt(bt);
+}
+async function addBt(bt){
+  const d=new Dev(bt.name||"Đèn không tên",false);d.bt=bt;applyDevPrefs(d);devices.push(d);renderDevs();
+  bt.addEventListener("gattserverdisconnected",()=>{log(d.name+" mất kết nối");d.char=null;d.queue.length=0;renderDevs();retry(d,1);});
+  await reconnect(d);
+}
+async function autoReconnect(){ // trình duyệt nào cho phép thì tự nối lại đèn đã dùng trước đó
+  if(!navigator.bluetooth?.getDevices)return;
+  try{const list=await navigator.bluetooth.getDevices();for(const bt of list)if(!devices.some(d=>d.bt===bt))addBt(bt);}catch(e){}
+}
+function retry(d,n){if(!devices.includes(d)||n>5)return;setTimeout(async()=>{if(!devices.includes(d)||d.char)return;if(!(await reconnect(d,true)))retry(d,n+1);},n*2000);}
+const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error("hết thời gian chờ")),ms))]);
+async function reconnect(d,quiet){
+  try{log("Kết nối "+d.name+"…");const srv=await withTimeout(d.bt.gatt.connect(),10000);let found=null,any=null;
+    for(const s of await srv.getPrimaryServices())for(const c of await s.getCharacteristics()){const u=c.uuid.slice(4,8);
+      if(c.properties.write||c.properties.writeWithoutResponse){any=any||c;if(u===d.P.w||(!found&&(u==="fff3"||u==="ffe1")))found=c;}}
+    d.char=found||any;if(!d.char)throw new Error("không tìm thấy kênh gửi lệnh");
+    log(`${d.name}: kênh ${d.char.uuid.slice(4,8)} · ${d.P.label}`);
+    if(d.P.hs)d.P.hs.forEach(h=>d.push("hs"+h.join(),Uint8Array.from(h)));
+    d.queue.length=0;renderDevs();saveDevPrefs();toast("Đã kết nối "+d.name);if(d.side)onDeviceReady();return true;
+  }catch(e){log("Lỗi kết nối "+d.name+": "+e.message);if(!quiet)toast("Không kết nối được. Thử lại hoặc tắt mở lại khoá xe.");try{d.bt.gatt.connected&&d.bt.gatt.disconnect();}catch(_){}renderDevs();return false;}
+}
+function disconnect(d){const i=devices.indexOf(d);if(i>=0)devices.splice(i,1);try{d.bt?.gatt?.connected&&d.bt.gatt.disconnect();}catch(e){}renderDevs();}
+$("#scanBtn").onclick=connect;
+$("#demoBtn").onclick=()=>{const n=devices.filter(d=>d.virtual).length;const d=new Dev(n===0?"Đèn ảo trái":n===1?"Đèn ảo phải":"Đèn ảo "+(n+1),true);d.side=n===0?"L":n===1?"R":"";d.profile="LEDBLE-FF";devices.push(d);renderDevs();toast("Đã thêm "+d.name);};
+$("#connPill").onclick=()=>go("dev");
+
+/* ===== NÂNG CAO ===== */
+const advDev=()=>devices.find(d=>d.id==+$("#advDev").value);
+$("#svcBtn").onclick=async()=>{const d=advDev(),out=$("#svcOut");if(!d)return toast("Chưa có đèn");
+  if(d.virtual){out.textContent="Đèn ảo: fff0 › fff3 [ghi], fff4 [thông báo]";return;}
+  if(!d.bt?.gatt?.connected)return toast("Đèn chưa kết nối");out.textContent="Đang đọc…";let t="";
+  try{for(const s of await d.bt.gatt.getPrimaryServices()){t+=`● ${s.uuid}\n`;for(const c of await s.getCharacteristics()){const p=c.properties;t+=`   └ ${c.uuid}  [${["read","write","writeWithoutResponse","notify","indicate"].filter(k=>p[k]).join(", ")}]\n`;}}}
+  catch(e){t+="Lỗi: "+e.message;}out.textContent=t;};
+$("#notiBtn").onclick=async()=>{const d=advDev();if(!d||d.virtual||!d.bt?.gatt?.connected)return toast("Cần đèn thật đã kết nối");
+  try{for(const s of await d.bt.gatt.getPrimaryServices())for(const c of await s.getCharacteristics())if(c.properties.notify){await c.startNotifications();
+    c.addEventListener("characteristicvaluechanged",e=>log(`${d.name} ← ${hex(new Uint8Array(e.target.value.buffer))}`));log("Đang nghe "+c.uuid.slice(4,8));}}catch(e){toast(e.message);}};
+$("#rawBtn").onclick=()=>{const d=advDev();if(!d)return toast("Chưa có đèn");
+  const p=$("#raw").value.replace(/0x/gi,"").split(/[\s,]+/).filter(Boolean);
+  if(!p.length||p.some(x=>!/^[0-9a-f]{1,2}$/i.test(x)))return toast("Lệnh sai định dạng. Ví dụ: 7e 00 04 f0 00 01 ff 00 ef");
+  d.push("raw"+Date.now(),Uint8Array.from(p.map(x=>parseInt(x,16))));};
+$("#logClr").onclick=()=>$("#log").textContent="";
+
+/* ===== ĐIỀU HƯỚNG ===== */
+let fxP="basic";
+function fxPanel(p){fxP=p;$$("#fxSeg button").forEach(b=>b.classList.toggle("on",b.dataset.p===p));$$(".fxp").forEach(x=>x.classList.toggle("on",x.dataset.p===p));
+  $("#spdCard").hidden=!(p==="basic"||p==="chase");$("#sideBox").hidden=!(p==="basic"||p==="chase");}
+$$("#fxSeg button").forEach(b=>b.onclick=()=>fxPanel(b.dataset.p));
+function go(tab){const demiTab=tab==="color"||(tab==="fx"&&(fxP==="basic"||fxP==="chase"));$("#sideBox").hidden=!demiTab;$$("#nav button").forEach(x=>x.classList.toggle("on",x.dataset.tab===tab));$$(".tab").forEach(t=>t.classList.toggle("on",t.id==="t-"+tab));window.scrollTo({top:0});}
+$$("#nav button").forEach(b=>b.onclick=()=>go(b.dataset.tab));
+
+/* ===== KHỞI ĐỘNG ===== */
+if(!navigator.bluetooth){const b=$("#noBt");b.hidden=false;
+  b.innerHTML="<b>Trình duyệt này chưa kết nối được đèn.</b> Trên iPhone, hãy mở trang này bằng app <b>Bluefy</b> (miễn phí trên App Store), vì Safari không hỗ trợ Bluetooth. Trên Android, dùng <b>Chrome</b>. Trong lúc chờ, bạn vẫn bấm thử được với đèn ảo ở mục <b>Kết nối</b>.";}
+document.addEventListener("visibilitychange",()=>{if(document.hidden){if(TURN.active)TURN.stop();if(MUSIC.on)MUSIC.stop();SHOW.cancel();}});
+syncSideUI();renderScenes();renderDevs();requestAnimationFrame(render);autoReconnect();
+log("Sẵn sàng.");
+}
+</script>
+</body>
+</html>
