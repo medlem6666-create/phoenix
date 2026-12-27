@@ -466,7 +466,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
     <p class="hint" id="waitLine" hidden></p>
     <div id="devs"></div>
     <p class="hint">Đèn chưa chọn vai trò sẽ không nhận lệnh nào, để tránh gửi nhầm lệnh sang bi cầu.</p>
-    <p class="hint">Phiên bản app: <b>27.12-o</b></p>
+    <p class="hint">Phiên bản app: <b>27.12-p</b></p>
   </div>
   <div class="card">
     <div class="hd"><div><h2>Khoá đèn hậu</h2><p>Khi bật: đèn hậu luôn đỏ, luôn sáng (tối thiểu 20%), không chạy hiệu ứng nhiều màu. Nên để bật khi đi đường.</p></div><button class="sw" id="rearLock" aria-label="Khoá đèn hậu"></button></div>
@@ -541,7 +541,7 @@ const P = {
   "XROCKER":{label:"Kiểu 7B thứ 2 (XROCKER)",w:"ffe1",on:[0x7b,0xff,4,1,0xff,0xff,0xff,0xff,0xbf],off:[0x7b,0xff,4,0,0xff,0xff,0xff,0xff,0xbf],color:[0x7b,0xff,5,3,"r","g","b",0xff,0xbf],bri:[0x7b,4,1,"i",0xff,0xff,0xff,0xff,0xbf],fx:[0x7b,0xff,3,"v",3,0xff,0xff,0xff,0xbf],spd:[0x7b,0xff,2,"v",0xff,0xff,0xff,0xff,0xbf],spdMax:100}
 };
 const DETECT=[["LEDCAR-02","LEDCAR-02"],["LEDDMX-02","LEDCAR-02"],["LEDDMX-04","LEDCAR-02"],["LEDCAR-01","LEDCAR-01"],["LEDCAR-00","LEDBLE-FF"],["LEDCAR","LEDCAR-02"],["LEDDMX","LEDDMX"],["LEDLIKE","LEDLIKE"],["LEDBLE-02","LEDBLE-00"],["LEDBLE-","LEDBLE-FF"],["LEDBLE","LEDBLE-00"],["ELK-BLEDOB","ELK-DOB"],["ELK-BLEDDM","ELK-DDM"],["ELK-BLEDOM","ELK-A"],["ELK-BLE","ELK-BLE"],["MELK-OA21","MELK-OA21"],["MELK","MELK"],["LED-","LED-"],["JACKYLED","LED-"],["XROCKER","XROCKER"],["ELK","ELK-A"]];
-const APP_VER="27.12-o";
+const APP_VER="27.12-p";
 const OPT_SERVICES=[0xfff0,0xffe0,0xffd0,0xffd5,0xffe5,0xff00,0xae00,0xae30,0xffb0,0xffa0,0xff10,0xfee7]
   .map(n=>"0000"+n.toString(16).padStart(4,"0")+"-0000-1000-8000-00805f9b34fb"); // dạng chữ đầy đủ: Bluefy không đọc được dạng số
 const NAME_PREFIX=["LEDBLE","ELK","MELK","LED","BLE","JACKYLED","XROCKER","Triones","QHM","BJ_LED","SP"];
@@ -1015,6 +1015,8 @@ const HL={
   },
   async test(d){const v=this.st.val,up=v<=this.st.max-30?v+30:Math.max(0,v-30); // đi 30 nấc cho dễ thấy, không vượt giới hạn
     if(!hlTpl(d))return toast("Bộ này chưa có lệnh motor. Bấm Dò lệnh motor");
+    if(d.mwiz!=null){hlPrep(d);d.push("hl",hlFrame(d,this.out(5)));await new Promise(r=>setTimeout(r,1300)); // khi dò: quét rộng thấp → cao → về, để bắt được cả thang 0–10 lẫn 0–100
+      d.push("hl",hlFrame(d,this.out(Math.min(95,this.st.max))));await new Promise(r=>setTimeout(r,1300));d.push("hl",hlFrame(d,this.out(v)));return;}
     hlPrep(d);d.push("hl",hlFrame(d,this.out(up)));await new Promise(r=>setTimeout(r,1500));d.push("hl",hlFrame(d,this.out(v)));
     if(!d.mwiz)toast("Đã gửi lệnh thử. Motor không chạy thì bấm Dò lệnh motor");},
   draw(v){const a=(v-50)/50*7*Math.PI/180,y=52-Math.tan(a)*286,h=Math.tan(4*Math.PI/180)*286;
@@ -1247,7 +1249,8 @@ function pickChar(d){const cs=d.chars||[],u=c=>c.uuid.slice(4,8);
   return cs.find(c=>u(c)===d.P.w)||cs.find(c=>u(c)==="fff3"||u(c)==="ffe1")||cs[0]||null;}
 async function reconnect(d,quiet){
   try{log("Kết nối "+d.name+"…");const srv=await withTimeout(d.bt.gatt.connect(),10000);d.srv=srv;d.chars=[];
-    for(const s of await srv.getPrimaryServices())for(const c of await s.getCharacteristics()){const u=c.uuid.slice(4,8);
+    d.allChars=[];
+    for(const s of await srv.getPrimaryServices())for(const c of await s.getCharacteristics()){d.allChars.push({s:s.uuid,c});
       if(c.properties.write||c.properties.writeWithoutResponse)d.chars.push(c);}
     d.char=pickChar(d);if(!d.char)throw new Error("không tìm thấy kênh gửi lệnh (dịch vụ thấy được: "+(await srv.getPrimaryServices().catch(()=>[])).map(x=>x.uuid.slice(4,8)).join(",")+")");d.lost=false;
     log(`${d.name}: kênh ghi ${d.chars.map(c=>c.uuid.slice(4,8)+(c.properties.writeWithoutResponse?"·nr":"")+(c.properties.notify?"·n":"")).join(", ")} → dùng ${d.char.uuid.slice(4,8)} · ${d.P.label}`);
@@ -1275,7 +1278,8 @@ async function diag(d){
   add(`Phoenix ${APP_VER} · ${new Date().toLocaleString("vi-VN")}`);
   add(`Thiết bị: ${d.name} · vai trò: ${d.side||"chưa chọn"} · loại: ${d.profile} · lệnh motor: ${d.side==="HL"?hlKeyOf(d)||"theo loại":"-"}`);
   const all=[],pk=p=>["read","write","writeWithoutResponse","notify","indicate"].filter(k=>p[k]).map(k=>({read:"r",write:"w",writeWithoutResponse:"wnr",notify:"n",indicate:"i"})[k]).join(",");
-  try{for(const sv of await (d.srv||d.bt.gatt).getPrimaryServices())for(const c of await sv.getCharacteristics()){all.push(c);add(`dịch vụ ${sv.uuid.slice(4,8)} › kênh ${c.uuid.slice(4,8)} [${pk(c.properties)}]`);}}catch(e){add("Lỗi đọc dịch vụ: "+e.message);}
+  if(d.allChars?.length)for(const {s:su,c} of d.allChars){all.push(c);add(`dịch vụ ${su.slice(4,8)} › kênh ${c.uuid.slice(4,8)} [${pk(c.properties)}]`);}
+  else try{for(const sv of await withTimeout((d.srv||d.bt.gatt).getPrimaryServices(),4000))for(const c of await withTimeout(sv.getCharacteristics(),4000)){all.push(c);add(`dịch vụ ${sv.uuid.slice(4,8)} › kênh ${c.uuid.slice(4,8)} [${pk(c.properties)}]`);}}catch(e){add("Lỗi đọc dịch vụ: "+e.message);}
   add(`Kênh app đang ghi: ${d.char.uuid.slice(4,8)}`);
   const heard=[];
   for(const c of all)if(c.properties.notify||c.properties.indicate){try{await withTimeout(c.startNotifications(),2000);
@@ -1286,6 +1290,7 @@ async function diag(d){
       else if(c.properties.writeWithoutResponse&&c.writeValueWithoutResponse)await withTimeout(c.writeValueWithoutResponse(b),2500);else await withTimeout(c.writeValueWithResponse(b),2500);
       add(`${tag}: ${hex(b)} → OK ${Math.round(performance.now()-t0)} ms`);}catch(e){add(`${tag}: ${hex(b)} → LỖI ${e.message}`);}};
   const ch=d.char,wr=all.filter(c=>c.properties.write||c.properties.writeWithoutResponse),isHL=d.side==="HL"&&!isLike(d),steps=[];
+  const likeMotor=isLike(d)&&(d.side==="HL"||d.side==="HLL");
   steps.push(["Hỏi trạng thái bộ điều khiển (2A 05)",async()=>{await W(ch,Uint8Array.from([0x2a,5,255,255,255,255,255,255,0xaf]),"nr","2A 05");await wait(900);}]);
   if(isHL){const v=HL.st.val,up=v<=HL.st.max-30?v+30:Math.max(0,v-30),F2=x=>Uint8Array.from(L70(2,HL.out(x)));
     const mv=async(c,mode,tag)=>{await W(c,F2(up),mode,tag+" nâng");await wait(1600);await W(c,F2(v),mode,tag+" hạ");await wait(900);};
@@ -1294,9 +1299,12 @@ async function diag(d){
     steps.push(["bật 70 01 01 rồi 70 02",async()=>{await W(ch,Uint8Array.from(L70(1,1)),"nr","B4 bật");await wait(400);await mv(ch,"nr","B4");}]);
     steps.push(["bắt tay 2A 02 rồi 70 02",async()=>{await W(ch,authFrame(),"nr","B5 bắt tay");await wait(400);await mv(ch,"nr","B5");}]);
     wr.filter(c=>c!==ch).forEach((c,i)=>steps.push([`70 02 qua kênh ${c.uuid.slice(4,8)}`,()=>mv(c,"nr",`B${6+i} kênh ${c.uuid.slice(4,8)}`)]));}
-  for(let i=0;i<steps.length;i++){stp.innerHTML=`<b>Bước ${i+1}/${steps.length}:</b> ${steps[i][0]}${isHL?" · <b>nhìn bi cầu</b>":""}`;add(`— Bước ${i+1}: ${steps[i][0]}`);await steps[i][1]();}
+  if(likeMotor)for(const c of [ch,...wr.filter(x=>x!==ch)])for(const k of hlOrder(d)){const cm=HLCMD[k],mn=cm.min||0,fr=v=>fill(cm.t,{i:Math.max(mn,v)});
+    steps.push([`kênh ${c.uuid.slice(4,8)} · ${cm.label}`,async()=>{const n=steps.length;await W(c,fr(5),"nr","   thấp");await wait(1300);await W(c,fr(95),"nr","   cao");await wait(1300);await W(c,fr(50),"nr","   giữa");await wait(600);}]);}
+  const watch=isHL||likeMotor;
+  for(let i=0;i<steps.length;i++){stp.innerHTML=`<b style="font-size:20px">Bước ${i+1}/${steps.length}</b><br>${steps[i][0]}${watch?" · <b>nhìn motor bi cầu</b>":""}`;add(`— Bước ${i+1}: ${steps[i][0]}`);await steps[i][1]();}
   add(`Tổng số phản hồi nhận được: ${heard.length||"không có"}`);
-  stp.innerHTML=isHL?"<b>Xong.</b> Nhớ bước nào bi cầu chạy (nếu có), bấm <b>Sao chép kết quả</b> rồi dán gửi kèm.":"<b>Xong.</b> Bấm <b>Sao chép kết quả</b> rồi dán gửi kèm.";
+  stp.innerHTML=watch?"<b>Xong.</b> Nhớ <b>số bước</b> mà motor bi cầu chạy (nếu có), bấm <b>Sao chép kết quả</b> rồi dán gửi kèm.":"<b>Xong.</b> Bấm <b>Sao chép kết quả</b> rồi dán gửi kèm.";
   }finally{diagBusy=false;}}
 function copyText(t,okMsg){const fb=()=>{const ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand("copy");}catch(e){}ta.remove();toast(ok?okMsg:"Không sao chép được. Hãy chụp màn hình phần này");};
   if(navigator.clipboard?.writeText)navigator.clipboard.writeText(t).then(()=>toast(okMsg),fb);else fb();}
