@@ -397,13 +397,14 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
     <div class="hd"><div><h2>Kết nối đèn</h2></div></div>
     <ol class="steps">
       <li><span>Tắt hẳn app LED LAMP. Bật khoá xe để đèn có điện.</span></li>
-      <li><span>Bấm <b>Tìm đèn</b> rồi chọn tên đèn, thường bắt đầu bằng <b>LEDBLE</b> hoặc <b>ELK</b>.</span></li>
+      <li><span>Bấm <b>Tìm đèn</b>: danh sách chỉ hiện bộ điều khiển đèn LED. Chọn một mục để kết nối.</span></li>
       <li><span>Chọn <b>Đèn này điều khiển</b>: demi trước, đèn hậu (trái, phải hoặc cả hai bên) hoặc bi cầu.</span></li>
     </ol>
     <button class="btn fire wide" id="scanBtn">Tìm đèn</button>
+    <button class="btn ghost wide" id="scanAll" style="margin-top:8px">Không thấy đèn? Hiện tất cả thiết bị</button>
     <div id="devs"></div>
     <p class="hint">Đèn chưa chọn vai trò sẽ không nhận lệnh nào, để tránh gửi nhầm lệnh sang bi cầu.</p>
-    <p class="hint">Phiên bản app: <b>27.12-c</b></p>
+    <p class="hint">Phiên bản app: <b>27.12-d</b></p>
   </div>
   <div class="card">
     <div class="hd"><div><h2>Khoá đèn hậu</h2><p>Khi bật: đèn hậu luôn đỏ, luôn sáng (tối thiểu 20%), không chạy hiệu ứng nhiều màu. Nên để bật khi đi đường.</p></div><button class="sw" id="rearLock" aria-label="Khoá đèn hậu"></button></div>
@@ -469,26 +470,29 @@ const P = {
   "XROCKER":{label:"XROCKER",w:"ffe1",on:[0x7b,0xff,4,1,0xff,0xff,0xff,0xff,0xbf],off:[0x7b,0xff,4,0,0xff,0xff,0xff,0xff,0xbf],color:[0x7b,0xff,5,3,"r","g","b",0xff,0xbf],bri:[0x7b,4,1,"i",0xff,0xff,0xff,0xff,0xbf],fx:[0x7b,0xff,3,"v",3,0xff,0xff,0xff,0xbf],spd:[0x7b,0xff,2,"v",0xff,0xff,0xff,0xff,0xbf],spdMax:100}
 };
 const DETECT=[["LEDBLE-02","LEDBLE-00"],["LEDBLE-","LEDBLE-FF"],["LEDBLE","LEDBLE-00"],["ELK-BLEDOB","ELK-DOB"],["ELK-BLEDDM","ELK-DDM"],["ELK-BLEDOM","ELK-A"],["ELK-BLE","ELK-BLE"],["MELK-OA21","MELK-OA21"],["MELK","MELK"],["LED-","LED-"],["JACKYLED","LED-"],["XROCKER","XROCKER"],["ELK","ELK-A"]];
-const APP_VER="27.12-c";
+const APP_VER="27.12-d";
 const OPT_SERVICES=[0xfff0,0xffe0,0xffd0,0xffd5,0xffe5,0xff00,0xae00,0xae30,0xffb0,0xffa0,0xff10,0xfee7]
   .map(n=>"0000"+n.toString(16).padStart(4,"0")+"-0000-1000-8000-00805f9b34fb"); // dạng chữ đầy đủ: Bluefy không đọc được dạng số
 const NAME_PREFIX=["LEDBLE","ELK","MELK","LED","BLE","JACKYLED","XROCKER","Triones","QHM","BJ_LED","SP"];
 const OPT_NUM=[0xfff0,0xffe0,0xffd0,0xffd5,0xffe5,0xff00];
-async function pickDevice(){ // thử lần lượt nhiều kiểu yêu cầu, vì mỗi trình duyệt Bluetooth hiểu một kiểu
-  const tries=[
+const LED_FILTERS=[...OPT_SERVICES.slice(0,6).map(u=>({services:[u]})),...NAME_PREFIX.map(p=>({namePrefix:p}))];
+async function pickDevice(onlyLed){ // onlyLed: chỉ hiện bộ điều khiển đèn; ngược lại hiện tất cả
+  const tries=onlyLed?[
+    ["chỉ đèn LED",{filters:LED_FILTERS,optionalServices:OPT_SERVICES}],
+    ["chỉ đèn LED (mã số)",{filters:[...OPT_NUM.map(n=>({services:[n]})),...NAME_PREFIX.map(p=>({namePrefix:p}))],optionalServices:OPT_NUM}]
+  ]:[
     ["tất cả + mã chữ",{acceptAllDevices:true,optionalServices:OPT_SERVICES}],
     ["tất cả + mã số",{acceptAllDevices:true,optionalServices:OPT_NUM}],
-    ["tất cả",{acceptAllDevices:true}],
-    ["lọc theo tên",{filters:NAME_PREFIX.map(p=>({namePrefix:p})),optionalServices:OPT_SERVICES}],
-    ["lọc theo dịch vụ",{filters:[{services:[OPT_SERVICES[0]]},{services:[OPT_SERVICES[1]]}],optionalServices:OPT_SERVICES}]];
+    ["tất cả",{acceptAllDevices:true}]];
   let last;
   for(const [name,o] of tries){
     try{const d=await navigator.bluetooth.requestDevice(o);log(`Tìm đèn: kiểu "${name}" chạy được`);return d;}
     catch(e){last=e;log(`Tìm đèn: kiểu "${name}" lỗi – ${e.name}: ${e.message}`);
-      if(/cancel|huỷ|hủy/i.test(e.message))throw e;} // người dùng bấm Huỷ: dừng
+      if(/cancel|huỷ|hủy/i.test(e.message))throw e;}
   }
   throw last;
 }
+
 
 const MIC={on:[0x7e,4,7,1,0xff,0xff,0xff,0,0xef],off:[0x7e,4,7,0,0xff,0xff,0xff,0,0xef],sens:[0x7e,4,6,"v",0xff,0xff,0xff,0,0xef]};
 const RAINBOW=["#f00","#0f0","#00f","#ff0","#0ff","#f0f","#fff"];
@@ -959,9 +963,9 @@ const devKey=d=>d.bt?.id?"id:"+d.bt.id:"name:"+d.name; // khoá theo mã thiết
 function saveDevPrefs(){const m=store.get("devprefs2",{});devices.forEach(d=>{if(!d.virtual)m[devKey(d)]={side:d.side,profile:d.profile};});store.set("devprefs2",m);}
 function applyDevPrefs(d){const m=store.get("devprefs2",{})[devKey(d)];if(m){d.side=m.side||"";if(P[m.profile])d.profile=m.profile;}
   if(!d.side)setTimeout(()=>{go("dev");toast("Chọn \"Đèn này điều khiển\" cho "+d.name+" trước khi dùng");},300);}
-async function connect(){
+async function connect(onlyLed=true){
   if(!navigator.bluetooth)return toast("Trình duyệt này không có Bluetooth. Xem hướng dẫn ở đầu trang.");
-  let bt;try{bt=await pickDevice();}
+  let bt;try{bt=await pickDevice(onlyLed);}
   catch(e){if(!/cancel/i.test(e.message)){toast("Không tìm được đèn: "+e.message);go("dev");$("#t-dev details").open=true;}return;}
   await addBt(bt);
 }
@@ -987,7 +991,8 @@ async function reconnect(d,quiet){
   }catch(e){log("Lỗi kết nối "+d.name+": "+e.message);if(!quiet)toast("Không kết nối được. Thử lại hoặc tắt mở lại khoá xe.");try{d.bt.gatt.connected&&d.bt.gatt.disconnect();}catch(_){}renderDevs();return false;}
 }
 function disconnect(d){const i=devices.indexOf(d);if(i>=0)devices.splice(i,1);try{d.bt?.gatt?.connected&&d.bt.gatt.disconnect();}catch(e){}renderDevs();}
-$("#scanBtn").onclick=connect;
+$("#scanBtn").onclick=()=>connect(true);
+$("#scanAll").onclick=()=>connect(false);
 $("#demoBtn").onclick=()=>{const n=devices.filter(d=>d.virtual).length;const d=new Dev(n===0?"Đèn ảo trái":n===1?"Đèn ảo phải":"Đèn ảo "+(n+1),true);d.side=n===0?"L":n===1?"R":"";d.profile="LEDBLE-FF";devices.push(d);renderDevs();toast("Đã thêm "+d.name);};
 $("#connPill").onclick=()=>go("dev");
 
