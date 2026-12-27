@@ -372,7 +372,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
     <div class="ctl" style="margin-top:10px"><div class="row"><span>Độ sáng</span><output id="eyeBriO">100%</output></div><input type="range" id="eyeBri" min="1" max="100" value="100"></div>
     <p class="hint" id="eyeNone">Chưa có đèn đặt là <b>Mắt bi cầu</b>. Vào <b>Thiết lập</b>, ở thẻ bộ ELK-BLEDOB bấm <b>Mắt bi cầu</b>.</p>
   </div>
-  <div class="card">
+  <div class="card" id="plCard" hidden>
     <div class="hd"><div><h2>Độ sáng bi cầu trắng</h2><p>Bộ LEDLIKE. Thấp nhất 20% để bi cầu luôn đủ sáng khi đi đường.</p></div></div>
     <div class="hlv"><b id="plV">100%</b><span>độ sáng</span></div>
     <input type="range" id="plSl" min="20" max="100" value="100">
@@ -466,7 +466,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
     <p class="hint" id="waitLine" hidden></p>
     <div id="devs"></div>
     <p class="hint">Đèn chưa chọn vai trò sẽ không nhận lệnh nào, để tránh gửi nhầm lệnh sang bi cầu.</p>
-    <p class="hint">Phiên bản app: <b>27.12-t</b></p>
+    <p class="hint">Phiên bản app: <b>27.12-u</b></p>
   </div>
   <div class="card">
     <div class="hd"><div><h2>Khoá đèn hậu</h2><p>Khi bật: đèn hậu luôn đỏ, luôn sáng (tối thiểu 20%), không chạy hiệu ứng nhiều màu. Nên để bật khi đi đường.</p></div><button class="sw" id="rearLock" aria-label="Khoá đèn hậu"></button></div>
@@ -541,7 +541,7 @@ const P = {
   "XROCKER":{label:"Kiểu 7B thứ 2 (XROCKER)",w:"ffe1",on:[0x7b,0xff,4,1,0xff,0xff,0xff,0xff,0xbf],off:[0x7b,0xff,4,0,0xff,0xff,0xff,0xff,0xbf],color:[0x7b,0xff,5,3,"r","g","b",0xff,0xbf],bri:[0x7b,4,1,"i",0xff,0xff,0xff,0xff,0xbf],fx:[0x7b,0xff,3,"v",3,0xff,0xff,0xff,0xbf],spd:[0x7b,0xff,2,"v",0xff,0xff,0xff,0xff,0xbf],spdMax:100}
 };
 const DETECT=[["LEDCAR-02","LEDCAR-02"],["LEDDMX-02","LEDCAR-02"],["LEDDMX-04","LEDCAR-02"],["LEDCAR-01","LEDCAR-01"],["LEDCAR-00","LEDBLE-FF"],["LEDCAR","LEDCAR-02"],["LEDDMX","LEDDMX"],["LEDLIKE","LEDLIKE"],["LEDBLE-02","LEDBLE-00"],["LEDBLE-","LEDBLE-FF"],["LEDBLE","LEDBLE-00"],["ELK-BLEDOB","ELK-DOB"],["ELK-BLEDDM","ELK-DDM"],["ELK-BLEDOM","ELK-A"],["ELK-BLE","ELK-BLE"],["MELK-OA21","MELK-OA21"],["MELK","MELK"],["LED-","LED-"],["JACKYLED","LED-"],["XROCKER","XROCKER"],["ELK","ELK-A"]];
-const APP_VER="27.12-t";
+const APP_VER="27.12-u";
 const OPT_SERVICES=[0xfff0,0xffe0,0xffd0,0xffd5,0xffe5,0xff00,0xae00,0xae30,0xffb0,0xffa0,0xff10,0xfee7]
   .map(n=>"0000"+n.toString(16).padStart(4,"0")+"-0000-1000-8000-00805f9b34fb"); // dạng chữ đầy đủ: Bluefy không đọc được dạng số
 const NAME_PREFIX=["LEDBLE","ELK","MELK","LED","BLE","JACKYLED","XROCKER","Triones","QHM","BJ_LED","SP"];
@@ -627,9 +627,8 @@ class Dev{
   constructor(name,virtual){this.id=++seq;this.name=name;this.virtual=virtual;this.side="";this.lastW=0;this.profile=detect(name);this.queue=[];this.busy=false;this.char=null;this.bt=null;this.chars=[];this.lost=false;this.manual=false;this.wiz=null;this.split=null;this.hlKey=null;this.ask=false;}
   get P(){return P[this.profile];}
   push(key,bytes,ch){if(!this.virtual&&!this.char)return; // mất kết nối: bỏ lệnh, không dồn lại gửi sau
-    if(bytes[0]===0x70){ // chốt chặn cuối cho bộ LEDLIKE (bi cầu trắng): dù gán nhầm vai trò cũng không tắt, không tối quá 20%
-      if((bytes[1]===1&&bytes[2]===0)||((bytes[1]===0xff||bytes[1]===4)&&bytes[2]<8)){log(`${this.name}: đã chặn lệnh có thể tắt bi cầu (${hex(bytes)})`);return;}
-      if(bytes[1]===2&&bytes[2]<20){bytes=Uint8Array.from(bytes);bytes[2]=20;}}
+    if(bytes[0]===0x70){ // chốt chặn cuối cho bộ LEDLIKE (motor bi cầu): dù gán nhầm vai trò cũng không gửi lệnh tắt / chế độ tắt
+      if((bytes[1]===1&&bytes[2]===0)||((bytes[1]===0xff||bytes[1]===4)&&bytes[2]<8)){log(`${this.name}: đã chặn lệnh tắt gửi tới bộ bi cầu (${hex(bytes)})`);return;}}
     if(this.split&&(bytes[0]===0x7b||bytes[0]===0x7e)){bytes=Uint8Array.from(bytes);bytes[7]=ch??0;} // bộ 2 cổng: byte 7 chọn cổng (0 = cả hai)
     const i=this.queue.findIndex(q=>q.key===key);if(i>=0)this.queue[i].bytes=bytes;else this.queue.push({key,bytes});this.pump();}
   async pump(){
@@ -966,14 +965,14 @@ $("#tmrStop").onclick=()=>{clearInterval(tmr);tmr=null;$("#tmrInfo").textContent
 /* ===== ĐỘ SÁNG BI CẦU TRẮNG (bộ LEDLIKE: 70 02 = độ sáng) ===== */
 const PL_MIN=20; // bi cầu trắng có thể là đèn chiếu sáng chính: không cho tối hơn 20%
 const PL={st:Object.assign({bri:100},store.get("pl",{})),
-  devs(){return devices.filter(d=>d.side==="HLL"||(d.side==="HL"&&isLike(d)));},
+  devs(){return devices.filter(d=>d.side==="HLL");},
   tpl(d){return isLike(d)?L70(2):d.P.bri;},
   send(v,quiet){v=clamp(Math.round(v),PL_MIN,100);this.st.bri=v;store.set("pl",this.st);this.ui();const ds=this.devs();
     if(!ds.length){if(!quiet)toast("Chưa có bi cầu trắng. Vào Thiết lập, ở thẻ LEDLIKE bấm Bi cầu trắng");return;}
     for(const d of ds)d.push("pl",fill(this.tpl(d),{i:v}));},
   async test(d){d.push("pl",fill(this.tpl(d),{i:PL_MIN}));await new Promise(r=>setTimeout(r,900));d.push("pl",fill(this.tpl(d),{i:100}));await new Promise(r=>setTimeout(r,900));d.push("pl",fill(this.tpl(d),{i:this.st.bri}));},
   ui(){const v=Math.max(PL_MIN,this.st.bri);$("#plSl").value=v;$("#plV").textContent=v+"%";$$("#plPre button").forEach(b=>b.classList.toggle("on",+b.dataset.v===v));
-    $("#plNone").hidden=this.devs().length>0;}};
+    $("#plNone").hidden=this.devs().length>0;$("#plCard").hidden=!this.devs().length;}};
 /* ===== MẮT MÀU BI CẦU (tab Bi cầu) ===== */
 const EYEUI={
   init(){$("#eyePal").innerHTML=PALETTE.map(([n,c])=>`<button data-c="${c}"><i style="background:${c};--c:${c}"></i>${n}</button>`).join("");
@@ -1013,12 +1012,13 @@ const HLCMD={like:{label:"LED LIKE độ sáng (70 02 …)",t:L70(2)},
 const isLike=d=>/^LEDLIKE/i.test(d.name)||d.profile==="LEDLIKE";
 const LIKE_LIGHT=["like","likeResp","likeOn","likeAuth","likeAll"]; // các lệnh 70 02: là độ sáng bi cầu trắng, không phải motor
 // LEDLIKE: 10 lệnh 70 03…70 0C đã thử trên xe (không chạy) → thử các lệnh LED LAMP gửi qua nhánh mặc định trước
-const hlOrder=d=>isLike(d)?["cct","cctW","cctC","white7e","ble","car2","car1","car2cct","dmxdim","m08","m0d","m0e","m10"]:["like","car2","car1","ble","elk","car2spd","likeResp","likeOn","likeAuth","likeAll","likeSpd"];
+// LEDLIKE: mục LED LIKE chỉ có bật/tắt, độ sáng (70 02), tốc độ, chế độ. App LED LIKE chỉ dùng để nâng hạ → "độ sáng" 70 02 chính là vị trí motor
+const hlOrder=d=>isLike(d)?["like","likeResp","likeOn","likeAuth","likeAll","m03","cct","cctW","cctC","white7e","ble","car2","car1"]:["like","car2","car1","ble","elk","car2spd","likeResp","likeOn","likeAuth","likeAll","likeSpd"];
 const hlFrame=(d,v)=>fill(hlTpl(d),{i:Math.max(HLCMD[hlKeyOf(d)]?.min||0,v)});
 function hlPrep(d){const c=HLCMD[hlKeyOf(d)];if(!c?.pre||d.hlPrepped===hlKeyOf(d))return;c.pre().forEach((f,i)=>d.push("hlpre"+i,f));d.hlPrepped=hlKeyOf(d);}
-const hlKeyOf=d=>d.hlKey||(isLike(d)?null:/^LEDCAR-02/i.test(d.name)||d.profile==="LEDCAR-02"?"like":null);
-const hlTpl=d=>{const k=hlKeyOf(d);return k?HLCMD[k].t:isLike(d)?null:d.P.bri;}; // LEDLIKE chưa dò ra lệnh motor: không gửi gì
-const hlLabel=d=>{const k=hlKeyOf(d);return k?HLCMD[k].label:isLike(d)?"chưa có, bấm Dò lệnh motor":"Theo loại bộ điều khiển: "+d.P.label;};
+const hlKeyOf=d=>d.hlKey||(isLike(d)||/^LEDCAR-02/i.test(d.name)||d.profile==="LEDCAR-02"?"like":null);
+const hlTpl=d=>{const k=hlKeyOf(d);return k?HLCMD[k].t:d.P.bri;};
+const hlLabel=d=>{const k=hlKeyOf(d);return k?HLCMD[k].label:"Theo loại bộ điều khiển: "+d.P.label;};
 const HL={
   st:Object.assign({val:40,max:100,inv:false,home:null,mem:{solo:null,duo:null}},store.get("hl",{})),
   go(v){v=clamp(Math.round(v),0,this.st.max);this.draw(v);for(const d of this.devs()){hlPrep(d);d.push("hl",hlFrame(d,this.out(v)));}},
@@ -1031,7 +1031,7 @@ const HL={
     if(!ds.length){if(!quiet&&devices.some(d=>d.side==="HL"))return toast("Bộ motor chưa có lệnh. Vào Thiết lập, thẻ bộ motor, bấm Dò lệnh motor");if(!quiet)toast("Chưa có đèn bi cầu. Vào Kết nối, chọn \"Đèn bi cầu\" cho thiết bị đó");return;}
     for(const d of ds){hlPrep(d);d.push("hl",hlFrame(d,this.out(v)));}
   },
-  async test(d){const v=this.st.val,up=v<=this.st.max-30?v+30:Math.max(0,v-30); // đi 30 nấc cho dễ thấy, không vượt giới hạn
+  async test(d){const v=this.st.val,up=v<=this.st.max-40?v+40:Math.max(0,v-40); // đi 40 nấc cho dễ thấy, không vượt giới hạn
     if(!hlTpl(d))return toast("Bộ này chưa có lệnh motor. Bấm Dò lệnh motor");
     if(d.mwiz!=null){hlPrep(d);d.push("hl",hlFrame(d,this.out(5)));await new Promise(r=>setTimeout(r,1300)); // khi dò: quét rộng thấp → cao → về, để bắt được cả thang 0–10 lẫn 0–100
       d.push("hl",hlFrame(d,this.out(Math.min(95,this.st.max))));await new Promise(r=>setTimeout(r,1300));d.push("hl",hlFrame(d,this.out(v)));return;}
@@ -1222,9 +1222,10 @@ function updConn(){const n=devices.filter(d=>d.virtual||d.char).length,p=$("#con
 const devKey=d=>d.bt?.id?"id:"+d.bt.id:"name:"+d.name; // khoá theo mã thiết bị: 2 bộ trùng tên không bị lẫn vai trò
 function saveDevPrefs(){const m=store.get("devprefs2",{});devices.forEach(d=>{if(!d.virtual)m[devKey(d)]={side:d.side,profile:d.profile,manual:!!d.manual,split:d.split,hlKey:d.hlKey,dimMode:d.dimMode||null};});store.set("devprefs2",m);}
 function applyDevPrefs(d){const m=store.get("devprefs2",{})[devKey(d)];if(m){d.side=m.side||"";d.split=m.split||null;d.dimMode=m.dimMode||null;d.hlKey=HLCMD[m.hlKey]?m.hlKey:null;
-    // chỉ chuyển cài đặt cũ (bản ≤ l: lệnh motor 70 02, thực ra là độ sáng). LEDLIKE đặt "Motor bi cầu" chưa dò lệnh là hợp lệ, giữ nguyên
-    const oldLight=isLike(d)&&LIKE_LIGHT.includes(d.hlKey);if(oldLight)d.hlKey=null;
-    if(oldLight&&d.side==="HL"){d.side="HLL";setTimeout(()=>toast(d.name+" chỉnh độ sáng bi cầu trắng, đã chuyển sang vai trò Bi cầu trắng"),1200);}if(m.manual&&P[m.profile]){d.profile=m.profile;d.manual=true;}}
+    // LEDLIKE là bộ motor bi cầu: bản m–t từng gán nó làm "Bi cầu trắng" và bỏ lệnh 70 02 → trả về Motor bi cầu, lệnh 70 02
+    if(isLike(d)&&d.side==="HLL"){d.side="HL";d.hlKey=null;setTimeout(()=>toast(d.name+" là bộ motor bi cầu, đã chuyển về vai trò Motor bi cầu"),1200);}
+    if(isLike(d)&&d.hlKey&&!hlOrder(d).includes(d.hlKey))d.hlKey=null;
+    if(m.manual&&P[m.profile]){d.profile=m.profile;d.manual=true;}}
   if(!d.side)setTimeout(()=>{go("dev");toast("Chọn \"Đèn này là\" cho "+d.name+" trước khi dùng");},300);}
 async function connect(onlyLed=true){
   if(!navigator.bluetooth)return toast("Trình duyệt này không có Bluetooth. Xem hướng dẫn ở đầu trang.");
