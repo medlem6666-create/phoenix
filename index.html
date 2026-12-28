@@ -101,7 +101,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 <button id="updBar" hidden>Có bản mới <b></b> – bấm để cập nhật</button>
 <header>
   <div class="brand">
-    <div><small>PHOENIX GARAGE</small><div class="ttl"><b>LED Control</b><span class="ver" id="verTag">28.12-h</span></div></div>
+    <div><small>PHOENIX GARAGE</small><div class="ttl"><b>LED Control</b><span class="ver" id="verTag">28.12-i</span></div></div>
   </div>
   <button class="conn" id="connPill"><i></i><span>Chưa kết nối</span></button>
 </header>
@@ -465,7 +465,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
     <p class="hint" id="waitLine" hidden></p>
     <div id="devs"></div>
     <p class="hint">Đèn chưa chọn vai trò sẽ không nhận lệnh nào, để tránh gửi nhầm lệnh sang bi cầu.</p>
-    <p class="hint">Phiên bản app: <b id="appVer">28.12-h</b></p>
+    <p class="hint">Phiên bản app: <b id="appVer">28.12-i</b></p>
   </div>
   <div class="card">
     <div class="hd"><div><h2>Khoá đèn hậu</h2><p>Khi bật: đèn hậu luôn đỏ, luôn sáng (tối thiểu 20%), không chạy hiệu ứng nhiều màu. Nên để bật khi đi đường.</p></div><button class="sw" id="rearLock" aria-label="Khoá đèn hậu"></button></div>
@@ -540,7 +540,7 @@ const P = {
   "XROCKER":{label:"Kiểu 7B thứ 2 (XROCKER)",w:"ffe1",on:[0x7b,0xff,4,1,0xff,0xff,0xff,0xff,0xbf],off:[0x7b,0xff,4,0,0xff,0xff,0xff,0xff,0xbf],color:[0x7b,0xff,5,3,"r","g","b",0xff,0xbf],bri:[0x7b,4,1,"i",0xff,0xff,0xff,0xff,0xbf],fx:[0x7b,0xff,3,"v",3,0xff,0xff,0xff,0xbf],spd:[0x7b,0xff,2,"v",0xff,0xff,0xff,0xff,0xbf],spdMax:100}
 };
 const DETECT=[["LEDCAR-02","LEDCAR-02"],["LEDDMX-02","LEDCAR-02"],["LEDDMX-04","LEDCAR-02"],["LEDCAR-01","LEDCAR-01"],["LEDCAR-00","LEDBLE-FF"],["LEDCAR","LEDCAR-02"],["LEDDMX","LEDDMX"],["LEDLIKE","LEDLIKE"],["LEDBLE-02","LEDBLE-00"],["LEDBLE-","LEDBLE-FF"],["LEDBLE","LEDBLE-00"],["ELK-BLEDOB","ELK-DOB"],["ELK-BLEDDM","ELK-DDM"],["ELK-BLEDOM","ELK-A"],["ELK-BLE","ELK-BLE"],["MELK-OA21","MELK-OA21"],["MELK","MELK"],["LED-","LED-"],["JACKYLED","LED-"],["XROCKER","XROCKER"],["ELK","ELK-A"]];
-const APP_VER="28.12-h";
+const APP_VER="28.12-i";
 const OPT_SERVICES=[0xfff0,0xffe0,0xffd0,0xffd5,0xffe5,0xff00,0xae00,0xae30,0xffb0,0xffa0,0xff10,0xfee7]
   .map(n=>"0000"+n.toString(16).padStart(4,"0")+"-0000-1000-8000-00805f9b34fb"); // dạng chữ đầy đủ: Bluefy không đọc được dạng số
 const NAME_PREFIX=["LEDBLE","ELK","MELK","LED","BLE","JACKYLED","XROCKER","Triones","QHM","BJ_LED","SP"];
@@ -632,22 +632,22 @@ const detect=n=>{n=(n||"").toUpperCase();for(const[p,k]of DETECT)if(n.startsWith
 class Dev{
   constructor(name,virtual){this.id=++seq;this.name=name;this.virtual=virtual;this.side="";this.lastW=0;this.profile=detect(name);this.queue=[];this.busy=false;this.char=null;this.bt=null;this.chars=[];this.lost=false;this.manual=false;this.wiz=null;this.split=null;this.hlKey=null;this.ask=false;}
   get P(){return P[this.profile];}
-  push(key,bytes,ch){if(!this.virtual&&!this.char)return; // mất kết nối: bỏ lệnh, không dồn lại gửi sau
+  push(key,bytes,ch,resp){if(!this.virtual&&!this.char)return; // mất kết nối: bỏ lệnh, không dồn lại gửi sau
     if(bytes[0]===0x70){ // chốt chặn cuối cho bộ LEDLIKE (motor bi cầu): dù gán nhầm vai trò cũng không gửi lệnh tắt / chế độ tắt
       if((bytes[1]===1&&bytes[2]===0)||((bytes[1]===0xff||bytes[1]===4)&&(bytes[2]===0||(bytes[2]>=5&&bytes[2]<8)))){log(`${this.name}: đã chặn lệnh tắt gửi tới bộ bi cầu (${hex(bytes)})`);return;}
       if(bytes[1]===2&&this.side==="HL"&&this.profile==="LEDLIKE"){const[a,b]=HL.devRange(); // khoá hành trình: không cho motor chạm vỏ đèn
         if(bytes[2]<a||bytes[2]>b){log(`${this.name}: vị trí ${bytes[2]} ngoài khoá hành trình, đổi thành ${clamp(bytes[2],a,b)}`);bytes=Uint8Array.from(bytes);bytes[2]=clamp(bytes[2],a,b);}}}
     if(this.split&&(bytes[0]===0x7b||bytes[0]===0x7e)){bytes=Uint8Array.from(bytes);bytes[7]=ch??0;} // bộ 2 cổng: byte 7 chọn cổng (0 = cả hai)
-    const i=this.queue.findIndex(q=>q.key===key);if(i>=0)this.queue[i].bytes=bytes;else this.queue.push({key,bytes});this.pump();}
+    const i=this.queue.findIndex(q=>q.key===key);if(i>=0){this.queue[i].bytes=bytes;this.queue[i].resp=resp;}else this.queue.push({key,bytes,resp});this.pump();}
   async pump(){
     if(this.busy)return;this.busy=true;
-    try{while(this.queue.length){const{bytes,key}=this.queue.shift();
+    try{while(this.queue.length){const{bytes,key,resp:r1}=this.queue.shift();
       if(!/^(turn|music)/.test(key))log(`${this.name} → ${hex(bytes)}`);
       const gap=(bytes[0]===0x7c?15:(this.P?.gap||30))-(performance.now()-this.lastW);if(gap>0)await new Promise(r=>setTimeout(r,gap)); // không ghi dồn dập
       this.lastW=performance.now();
       if(this.virtual)continue;
       if(!this.char){this.queue.length=0;break;}
-      try{const c=this.char,resp=this.side==="HL"&&HLCMD[hlKeyOf(this)]?.resp&&c.properties.write&&c.writeValueWithResponse,wr=resp?c.writeValueWithResponse(bytes):c.properties.writeWithoutResponse&&c.writeValueWithoutResponse?c.writeValueWithoutResponse(bytes):c.writeValueWithResponse?c.writeValueWithResponse(bytes):c.writeValue(bytes);
+      try{const c=this.char,resp=(r1||this.side==="HL"&&HLCMD[hlKeyOf(this)]?.resp)&&c.properties.write&&c.writeValueWithResponse,wr=resp?c.writeValueWithResponse(bytes):c.properties.writeWithoutResponse&&c.writeValueWithoutResponse?c.writeValueWithoutResponse(bytes):c.writeValueWithResponse?c.writeValueWithResponse(bytes):c.writeValue(bytes);
         await withTimeout(wr,1500);this.werr=0;}
       catch(e){log(`Lỗi gửi ${this.name}: ${em(e)}`);this.werr=(this.werr||0)+1;
         if(this.werr>=3&&!this._rc&&this.bt){this.werr=0;log(this.name+": ghi lỗi liên tục, nối lại kết nối");this.queue.length=0;try{this.bt.gatt.disconnect();}catch(_){}}}
@@ -1022,6 +1022,7 @@ const HLCMD={like:{label:"LED LIKE độ sáng (70 02 …)",t:L70(2)},
   likeDrag:{label:"Đánh thức 1 lần khi kết nối, sau đó kéo dần tới vị trí (giống app LED LIKE)",t:L70(2),pre:()=>[authFrame(),Uint8Array.from(L70(1,1))],once:true,drag:true},
   likeDragAuth:{label:"Bắt tay, rồi kéo dần vị trí như thanh trượt",t:L70(2),pre:()=>[authFrame()],drag:true},
   likeOnOnce:{label:"Bật 1 lần khi kết nối (không bắt tay), sau đó gửi thẳng vị trí",t:L70(2),pre:()=>[Uint8Array.from(L70(1,1))],once:true},
+  likeOnOnceResp:{label:"Bật 1 lần khi kết nối, sau đó gửi thẳng vị trí kiểu có xác nhận",t:L70(2),pre:()=>[Uint8Array.from(L70(1,1))],once:true,resp:true},
   likeQuery:{label:"Hỏi trạng thái mật khẩu (2A 05), rồi đặt vị trí",t:L70(2),pre:()=>[Uint8Array.from([0x2a,5,0xff,0xff,0xff,0xff,0xff,0xff,0xaf])]},
   likeAll:{label:"Bắt tay + bật + ghi có xác nhận, 70 02 …",t:L70(2),pre:()=>[authFrame(),Uint8Array.from(L70(1,1))],resp:true},
   likeSpd:{label:"LED LIKE tốc độ (70 03 …)",t:L70(3)},
@@ -1046,8 +1047,8 @@ const LIKE_LIGHT=["like","likeResp","likeOn","likeAuth","likeAll"]; // các lệ
 // LEDLIKE: 10 lệnh 70 03…70 0C đã thử trên xe (không chạy) → thử các lệnh LED LAMP gửi qua nhánh mặc định trước
 // LEDLIKE: mục LED LIKE chỉ có bật/tắt, độ sáng (70 02), tốc độ, chế độ. App LED LIKE chỉ dùng để nâng hạ → "độ sáng" 70 02 chính là vị trí motor
 const STRAIGHT=["likeDirect","likeAuthWait","likeMode1","likeFF1","likeQuery"];
-const hlOrder=d=>isLike(d)?["likeMotor",...STRAIGHT,"likeOnce","likeDrag","likeDragAuth","likeOnOnce","like","likeResp","likeOn","likeAuth","likeAll","m03","cct","cctW","cctC","white7e","ble","car2","car1"]:["like","car2","car1","ble","elk","car2spd","likeResp","likeOn","likeAuth","likeAll","likeSpd"];
-const hlScan=d=>hlOrder(d).filter(k=>(!STRAIGHT.includes(k)||k==="likeDirect")&&!["likeOnce","likeDrag","likeDragAuth","likeOnOnce"].includes(k)); // dò lệnh / chẩn đoán: các cách đi thẳng còn lại đã có nút riêng
+const hlOrder=d=>isLike(d)?["likeMotor",...STRAIGHT,"likeOnce","likeDrag","likeDragAuth","likeOnOnce","likeOnOnceResp","like","likeResp","likeOn","likeAuth","likeAll","m03","cct","cctW","cctC","white7e","ble","car2","car1"]:["like","car2","car1","ble","elk","car2spd","likeResp","likeOn","likeAuth","likeAll","likeSpd"];
+const hlScan=d=>hlOrder(d).filter(k=>(!STRAIGHT.includes(k)||k==="likeDirect")&&!["likeOnce","likeDrag","likeDragAuth","likeOnOnce","likeOnOnceResp"].includes(k)); // dò lệnh / chẩn đoán: các cách đi thẳng còn lại đã có nút riêng
 const hlFrame=(d,v)=>fill(hlTpl(d),{i:Math.max(HLCMD[hlKeyOf(d)]?.min||0,v)});
 // Bộ motor LEDLIKE chỉ nghe lệnh vị trí ngay sau lệnh đánh thức (bản u: chỉ gửi vị trí → không chạy; bản w: đánh thức 1 lần
 // rồi gửi vị trí → mất motor). Vì vậy: đánh thức trước MỖI lệnh vị trí do người dùng bấm. Không bao giờ tự đánh thức khi app
@@ -1133,11 +1134,15 @@ const MT={step:-1,res:[],suite:1,tm:[],
   clear(){this.tm.forEach(clearTimeout);this.tm=[];const d=this.dev();if(d)clearInterval(d.dragT);},
   dev(){return HL.devs().find(d=>isLike(d)&&(d.char||d.virtual));},
   steps(){const lo=HL.st.lo,hi=HL.st.max,F=v=>Uint8Array.from(L70(2,HL.out(v))),drag=(d,a,b)=>HL.drag(d,a,b),
-      M4=m=>Uint8Array.from([0x70,4,m,0,0xff,0xff,0xff,0xff,0x0f]),MF=m=>Uint8Array.from([0x70,0xff,m,0xff,0xff,0xff,0xff,0xff,0x0f]),x3=(d,f)=>[0,300,600].forEach(t=>this.tm.push(setTimeout(()=>d.push("hl",f),t)));
+      M4=m=>Uint8Array.from([0x70,4,m,0,0xff,0xff,0xff,0xff,0x0f]),MF=m=>Uint8Array.from([0x70,0xff,m,0xff,0xff,0xff,0xff,0xff,0x0f]),x3=(d,f,r)=>[0,300,600].forEach(t=>this.tm.push(setTimeout(()=>d.push("hl",f,undefined,r),t))),S3=v=>Uint8Array.from(L70(3,v));
     if(this.suite===2)return[
     {t:"Chỉ gửi lệnh bật (không bắt tay)",d:`<b>Trước bước này:</b> tắt máy xe, bật lại, mở app cho kết nối, <b>chưa bấm gì ở phần bi cầu</b>.<br>App chỉ gửi lệnh bật. Bi cầu chạy lên xuống thì chờ đứng yên hẳn rồi bấm Tiếp. Không chạy thì bấm Tiếp luôn.`,run:d=>d.push("mt1",Uint8Array.from(L70(1,1))),ask:false},
     {t:`Gửi thẳng vị trí cao (${hi})`,d:`Chỉ gửi vị trí ${hi}.`,run:d=>x3(d,F(hi))},
     {t:`Gửi thẳng vị trí thấp (${lo})`,d:`Chỉ gửi vị trí ${lo}.`,run:d=>x3(d,F(lo))},
+    {t:`Gửi vị trí cao (${hi}) kiểu có xác nhận`,d:"Cùng lệnh vị trí, nhưng ghi kiểu chờ mạch xác nhận như nhiều app gốc.",run:d=>x3(d,F(hi),true)},
+    {t:`Gửi vị trí thấp (${lo}) kiểu có xác nhận`,d:"Cùng lệnh vị trí, ghi kiểu có xác nhận.",run:d=>x3(d,F(lo),true)},
+    {t:"Lệnh tốc độ: cao (70 03 90)",d:"Thử xem thanh Tốc độ của LED LIKE có điều khiển motor không.",run:d=>x3(d,S3(90))},
+    {t:"Lệnh tốc độ: thấp (70 03 10)",d:"Lệnh tốc độ, giá trị thấp.",run:d=>x3(d,S3(10))},
     {t:"Chế độ có sẵn: Sáng hết (70 04 02)",d:"Lệnh chế độ của LED LIKE, kiểu 1.",run:d=>x3(d,M4(2))},
     {t:"Chế độ có sẵn: Sáng nhẹ (70 04 04)",d:"Lệnh chế độ của LED LIKE, kiểu 1.",run:d=>x3(d,M4(4))},
     {t:"Chế độ có sẵn: Sáng hết (70 FF 02)",d:"Lệnh chế độ của LED LIKE, kiểu 2.",run:d=>x3(d,MF(2))},
@@ -1150,9 +1155,9 @@ const MT={step:-1,res:[],suite:1,tm:[],
     {t:`Bắt tay rồi gửi vị trí thấp (${lo})`,d:`Gửi bắt tay, rồi vị trí ${lo}.`,run:d=>{d.push("mt0",authFrame());this.tm.push(setTimeout(()=>d.push("hl",F(lo)),400),setTimeout(()=>d.push("hl",F(lo)),900));}},
     {t:`Bắt tay rồi kéo dần (${lo} → ${hi})`,d:`Gửi bắt tay, rồi kéo dần ${lo} → ${hi}.`,run:d=>{d.push("mt0",authFrame());this.tm.push(setTimeout(()=>drag(d,lo,hi),400));}}];},
   ans:[["up","Đi lên"],["down","Đi xuống"],["sweep","Chạy lên xuống hết hành trình"],["none","Đứng yên"]],
-  render(){const b=$("#mtBody"),S=this.steps();if(this.step<0){b.innerHTML=`<button class="btn fire wide" id="mtGo2">Kiểm tra lần 2 (7 bước, không dùng lệnh bắt tay)</button><div style="margin-top:6px"><button class="lnk" id="mtGo">Chạy lại kiểm tra lần 1</button></div><p class="hint" id="mtNow">${this.now()}</p>`;$("#mtGo").onclick=()=>this.start(1);$("#mtGo2").onclick=()=>this.start(2);return;}
+  render(){const b=$("#mtBody"),S=this.steps();if(this.step<0){b.innerHTML=`<button class="btn fire wide" id="mtGo2">Kiểm tra lần 2 (11 bước, không dùng lệnh bắt tay)</button><div style="margin-top:6px"><button class="lnk" id="mtGo">Chạy lại kiểm tra lần 1</button></div><p class="hint" id="mtNow">${this.now()}</p>`;$("#mtGo").onclick=()=>this.start(1);$("#mtGo2").onclick=()=>this.start(2);return;}
     if(this.step>=S.length){const r=this.pick();b.innerHTML=`<div class="wiz"><div class="wq"><b>Kết quả</b><ul style="margin:6px 0 0 18px;padding:0">${S.slice(1).map((x,i)=>`<li>${x.t}: <b>${(this.ans.find(a=>a[0]===this.res[i+1])||[,"—"])[1]}</b></li>`).join("")}</ul>
-      ${r?`Đã chọn cách: <b>${esc(HLCMD[r].label)}</b>. Thử bấm vài mức ở trên xem bi cầu dừng đúng chưa.`:this.modeHit()?"<b>Lệnh chế độ có sẵn làm bi cầu di chuyển.</b> Bấm <b>Sao chép nhật ký</b> ở Thiết lập và gửi cho mình để làm nút chỉnh theo kiểu này.":"Chưa bước nào làm bi cầu đi tới vị trí. Bấm <b>Sao chép nhật ký</b> ở Thiết lập và gửi cho mình."}</div>
+      ${r?`Đã chọn cách: <b>${esc(HLCMD[r].label)}</b>. Thử bấm vài mức ở trên xem bi cầu dừng đúng chưa.`:this.modeHit()?"<b>Có lệnh làm bi cầu di chuyển</b> (tốc độ hoặc chế độ có sẵn). Bấm <b>Sao chép nhật ký</b> ở Thiết lập và gửi cho mình để làm nút chỉnh theo kiểu này.":"Chưa bước nào làm bi cầu đi tới vị trí. Bấm <b>Sao chép nhật ký</b> ở Thiết lập và gửi cho mình."}</div>
       <button class="btn sm fire wide" id="mtEnd">Xong</button></div>`;$("#mtEnd").onclick=()=>{this.step=-1;this.render();};return;}
     const x=S[this.step];b.innerHTML=`<div class="wiz"><div class="wq">Bước ${this.step+1}/${S.length} · <b>${x.t}</b><br>${x.d}${x.ask===false?"":"<br><b>Bi cầu làm gì?</b>"}</div>
       ${x.ask===false?`<button class="btn sm fire wide" data-mtnext>Bi cầu đã đứng yên · Tiếp</button>`:`<div class="roles" style="grid-template-columns:1fr 1fr">${this.ans.map(([v,t])=>`<button class="rl" data-mta="${v}">${t}</button>`).join("")}</div>`}
@@ -1164,8 +1169,8 @@ const MT={step:-1,res:[],suite:1,tm:[],
   start(n=1){const d=this.dev();if(!d)return toast("Chưa kết nối bộ motor bi cầu (LEDLIKE). Vào Thiết lập để kết nối");this.suite=n;this.step=0;this.res=[];this.render();this.send();},
   send(){const d=this.dev();if(!d)return toast("Mất kết nối bộ motor");this.clear();d.queue=d.queue.filter(q=>!q.key.startsWith("hl")&&!q.key.startsWith("mt"));this.steps()[this.step].run(d);},
   next(a){this.clear();const S=this.steps();this.res[this.step]=a;if(a)log(`Kiểm tra motor lần ${this.suite} · ${S[this.step].t}: ${(this.ans.find(x=>x[0]===a)||[])[1]}`);this.step++;this.render();if(this.step<S.length)this.send();else{const r=this.pick(),d=this.dev();if(r&&d){d.hlKey=r;d.likeAwake=true;saveDevPrefs();renderDevs();}log("Kiểm tra motor xong · chọn: "+(r?HLCMD[r].label:"không có"));}},
-  pick(){const m=i=>this.res[i]==="up"||this.res[i]==="down";if(this.suite===2)return m(1)||m(2)?"likeOnOnce":null;return m(1)||m(2)?"likeOnce":m(3)?"likeDrag":m(4)?"likeDirect":m(5)?"likeDragAuth":null;},
-  modeHit(){return this.suite===2&&[3,4,5,6].some(i=>this.res[i]&&this.res[i]!=="none");}
+  pick(){const m=i=>this.res[i]==="up"||this.res[i]==="down";if(this.suite===2)return m(1)||m(2)?"likeOnOnce":m(3)||m(4)?"likeOnOnceResp":null;return m(1)||m(2)?"likeOnce":m(3)?"likeDrag":m(4)?"likeDirect":m(5)?"likeDragAuth":null;},
+  modeHit(){return this.suite===2&&[5,6,7,8,9,10].some(i=>this.res[i]&&this.res[i]!=="none");}
 };
 try{MT.render();}catch(e){log("Lỗi thẻ kiểm tra motor: "+em(e));}
 $("#hlLo").addEventListener("input",e=>{$("#hlLoO").textContent=e.target.value;});
