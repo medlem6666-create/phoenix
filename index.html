@@ -101,7 +101,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 <button id="updBar" hidden>Có bản mới <b></b> – bấm để cập nhật</button>
 <header>
   <div class="brand">
-    <div><small>PHOENIX GARAGE</small><div class="ttl"><b>LED Control</b><span class="ver" id="verTag">28.12-f</span></div></div>
+    <div><small>PHOENIX GARAGE</small><div class="ttl"><b>LED Control</b><span class="ver" id="verTag">28.12-g</span></div></div>
   </div>
   <button class="conn" id="connPill"><i></i><span>Chưa kết nối</span></button>
 </header>
@@ -383,6 +383,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
     </div>
     <div class="pre" id="hlPre"></div>
     <div class="home"><span id="hlHome"></span></div>
+    <div id="hlWakeRow" hidden style="margin-top:10px"><p class="hint" id="hlWakeTxt" style="margin:0 0 8px"></p><button class="btn sm ghost wide" id="hlWake">Bi cầu không nghe lệnh? Đánh thức lại</button></div>
     <p class="hint">Nâng/hạ mỗi lần 5 mức. Kéo thanh trượt thì nhả tay ra motor mới chạy. Bấm <b>SET</b> để lưu độ cao hiện tại làm vị trí mặc định.</p>
   </div>
   <div class="card" id="mtCard">
@@ -464,7 +465,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
     <p class="hint" id="waitLine" hidden></p>
     <div id="devs"></div>
     <p class="hint">Đèn chưa chọn vai trò sẽ không nhận lệnh nào, để tránh gửi nhầm lệnh sang bi cầu.</p>
-    <p class="hint">Phiên bản app: <b id="appVer">28.12-f</b></p>
+    <p class="hint">Phiên bản app: <b id="appVer">28.12-g</b></p>
   </div>
   <div class="card">
     <div class="hd"><div><h2>Khoá đèn hậu</h2><p>Khi bật: đèn hậu luôn đỏ, luôn sáng (tối thiểu 20%), không chạy hiệu ứng nhiều màu. Nên để bật khi đi đường.</p></div><button class="sw" id="rearLock" aria-label="Khoá đèn hậu"></button></div>
@@ -539,7 +540,7 @@ const P = {
   "XROCKER":{label:"Kiểu 7B thứ 2 (XROCKER)",w:"ffe1",on:[0x7b,0xff,4,1,0xff,0xff,0xff,0xff,0xbf],off:[0x7b,0xff,4,0,0xff,0xff,0xff,0xff,0xbf],color:[0x7b,0xff,5,3,"r","g","b",0xff,0xbf],bri:[0x7b,4,1,"i",0xff,0xff,0xff,0xff,0xbf],fx:[0x7b,0xff,3,"v",3,0xff,0xff,0xff,0xbf],spd:[0x7b,0xff,2,"v",0xff,0xff,0xff,0xff,0xbf],spdMax:100}
 };
 const DETECT=[["LEDCAR-02","LEDCAR-02"],["LEDDMX-02","LEDCAR-02"],["LEDDMX-04","LEDCAR-02"],["LEDCAR-01","LEDCAR-01"],["LEDCAR-00","LEDBLE-FF"],["LEDCAR","LEDCAR-02"],["LEDDMX","LEDDMX"],["LEDLIKE","LEDLIKE"],["LEDBLE-02","LEDBLE-00"],["LEDBLE-","LEDBLE-FF"],["LEDBLE","LEDBLE-00"],["ELK-BLEDOB","ELK-DOB"],["ELK-BLEDDM","ELK-DDM"],["ELK-BLEDOM","ELK-A"],["ELK-BLE","ELK-BLE"],["MELK-OA21","MELK-OA21"],["MELK","MELK"],["LED-","LED-"],["JACKYLED","LED-"],["XROCKER","XROCKER"],["ELK","ELK-A"]];
-const APP_VER="28.12-f";
+const APP_VER="28.12-g";
 const OPT_SERVICES=[0xfff0,0xffe0,0xffd0,0xffd5,0xffe5,0xff00,0xae00,0xae30,0xffb0,0xffa0,0xff10,0xfee7]
   .map(n=>"0000"+n.toString(16).padStart(4,"0")+"-0000-1000-8000-00805f9b34fb"); // dạng chữ đầy đủ: Bluefy không đọc được dạng số
 const NAME_PREFIX=["LEDBLE","ELK","MELK","LED","BLE","JACKYLED","XROCKER","Triones","QHM","BJ_LED","SP"];
@@ -1018,7 +1019,7 @@ const HLCMD={like:{label:"LED LIKE độ sáng (70 02 …)",t:L70(2)},
   likeFF1:{label:"Chế độ 1 (70 FF 01), rồi đặt vị trí",t:L70(2),pre:()=>[Uint8Array.from([0x70,0xff,1,0xff,0xff,0xff,0xff,0xff,0x0f])]},
   // tìm được bằng "Kiểm tra motor nhận vị trí": đánh thức 1 lần mỗi lần kết nối, sau đó chỉ gửi vị trí
   likeOnce:{label:"Đánh thức 1 lần (bắt tay + bật), sau đó gửi thẳng vị trí",t:L70(2),pre:()=>[authFrame(),Uint8Array.from(L70(1,1))],once:true},
-  likeDrag:{label:"Đánh thức 1 lần, sau đó kéo dần vị trí như thanh trượt",t:L70(2),pre:()=>[authFrame(),Uint8Array.from(L70(1,1))],once:true,drag:true},
+  likeDrag:{label:"Đánh thức 1 lần khi kết nối, sau đó kéo dần tới vị trí (giống app LED LIKE)",t:L70(2),pre:()=>[authFrame(),Uint8Array.from(L70(1,1))],once:true,drag:true},
   likeDragAuth:{label:"Bắt tay, rồi kéo dần vị trí như thanh trượt",t:L70(2),pre:()=>[authFrame()],drag:true},
   likeQuery:{label:"Hỏi trạng thái mật khẩu (2A 05), rồi đặt vị trí",t:L70(2),pre:()=>[Uint8Array.from([0x2a,5,0xff,0xff,0xff,0xff,0xff,0xff,0xaf])]},
   likeAll:{label:"Bắt tay + bật + ghi có xác nhận, 70 02 …",t:L70(2),pre:()=>[authFrame(),Uint8Array.from(L70(1,1))],resp:true},
@@ -1053,7 +1054,7 @@ const hlFrame=(d,v)=>fill(hlTpl(d),{i:Math.max(HLCMD[hlKeyOf(d)]?.min||0,v)});
 function hlPrep(d,user){const c=HLCMD[hlKeyOf(d)];if(!c?.pre||!(user||d.mwiz!=null))return 0;
   d.queue=d.queue.filter(q=>!q.key.startsWith("hl")); // bấm nhanh: bỏ lệnh motor cũ đang chờ, để lệnh vị trí mới luôn đi SAU lệnh đánh thức
   c.pre().forEach((f,i)=>d.push("hlpre"+i,f));return c.delay||0;}
-const hlKeyOf=d=>d.hlKey||(isLike(d)?"likeMotor":/^LEDCAR-02/i.test(d.name)||d.profile==="LEDCAR-02"?"like":null);
+const hlKeyOf=d=>d.hlKey||(isLike(d)?"likeDrag":/^LEDCAR-02/i.test(d.name)||d.profile==="LEDCAR-02"?"like":null);
 const hlTpl=d=>{const k=hlKeyOf(d);return k?HLCMD[k].t:d.P.bri;};
 const hlLabel=d=>{const k=hlKeyOf(d);return k?HLCMD[k].label:"Theo loại bộ điều khiển: "+d.P.label;};
 const HL={
@@ -1071,7 +1072,8 @@ const HL={
       else if(user||d.mwiz!=null){d.queue=d.queue.filter(q=>!q.key.startsWith("hl"));c.pre().forEach((f,i)=>d.push("hlpre"+i,f));}
       const go=()=>c.drag?this.drag(d,from,v):d.push("hl",hlFrame(d,this.out(v)));go();
       // vừa đánh thức: mạch đang chạy lên xuống, gửi lại vị trí sau khi chạy xong
-      if(wait)[4000,6500,9000].forEach(t=>setTimeout(()=>{if(d.hlAt===v)d.push("hl",hlFrame(d,this.out(v)));},t));return;}
+      if(wait)setTimeout(updWake,0);
+      if(wait)[4000,6500,9000,12000].forEach(t=>setTimeout(()=>{if(d.hlAt===v)d.push("hl",hlFrame(d,this.out(v)));},t));return;}
     const dl=hlPrep(d,user),f=hlFrame(d,this.out(v));if(dl)setTimeout(()=>d.push("hl",f),dl);else d.push("hl",f);},
   // kéo dần 2 mức mỗi 80 ms, giống kéo thanh trượt trong app gốc
   drag(d,from,to){clearInterval(d.dragT);let x=this.safe(from);const st=to>x?2:-2;const tick=()=>{x=Math.abs(to-x)<=2?to:x+st;d.push("hl",hlFrame(d,this.out(x)));if(x===to)clearInterval(d.dragT);};tick();if(x!==to)d.dragT=setInterval(tick,80);},
@@ -1120,6 +1122,9 @@ function hlLimits(lo,hi,moved){const st=HL.st,o=st.off||0,mn=Math.max(0,-o),mx=M
   if(st.home!=null)st.home=HL.safe(st.home);for(const k in st.mem)if(st.mem[k]!=null)st.mem[k]=HL.safe(st.mem[k]);
   if(st.val!==HL.safe(st.val))HL.send(st.val,true);else{HL.save();HL.ui();}}
 $("#hlMax").addEventListener("change",e=>hlLimits(HL.st.lo,+e.target.value,"max"));
+function updWake(){const ds=HL.devs().filter(d=>isLike(d)&&(d.char||d.virtual)),once=ds.some(d=>HLCMD[hlKeyOf(d)]?.once),el=$("#hlWakeRow");if(!el)return;el.hidden=!once;
+  $("#hlWakeTxt").textContent=ds.some(d=>d.likeAwake)?"Motor đã được đánh thức. Chỉnh mức nào bi cầu đi thẳng tới mức đó.":"Lần chỉnh đầu sau khi kết nối: bi cầu chạy lên xuống 1 lần để đánh thức, khoảng 10 giây sau tự về mức bạn chọn. Các lần sau đi thẳng.";}
+$("#hlWake").onclick=()=>{const ds=HL.devs().filter(d=>isLike(d)&&(d.char||d.virtual));if(!ds.length)return toast("Chưa kết nối bộ motor bi cầu");ds.forEach(d=>{d.likeAwake=false;});HL.send(HL.st.val);toast("Đang đánh thức motor. Chờ khoảng 10 giây");updWake();};
 /* ===== KIỂM TRA MOTOR NHẬN VỊ TRÍ =====
    Bắt tay + bật làm mạch tự chạy hết hành trình rồi về chỗ của nó, nên lệnh vị trí gửi ngay sau đó bị bỏ qua.
    Thử: sau khi mạch chạy xong, vị trí gửi thẳng / kéo dần / kèm bắt tay có được nhận không. Luôn trong khoá hành trình. */
@@ -1366,7 +1371,7 @@ function renderDevs(){
   $("#advDev").innerHTML=devices.map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join("")||"<option>Chưa có đèn</option>";
   updConn();
 }
-function updConn(){setTimeout(()=>{try{updChase();updMicCard();if(MT.step<0)MT.render();}catch(e){log("Lỗi giao diện: "+em(e));}},0);const n=devices.filter(d=>d.virtual||d.char).length,p=$("#connPill");p.classList.toggle("ok",n>0);p.querySelector("span").textContent=n?`Đã nối ${n} đèn`:"Chưa kết nối";}
+function updConn(){setTimeout(()=>{try{updChase();updMicCard();updWake();if(MT.step<0)MT.render();}catch(e){log("Lỗi giao diện: "+em(e));}},0);const n=devices.filter(d=>d.virtual||d.char).length,p=$("#connPill");p.classList.toggle("ok",n>0);p.querySelector("span").textContent=n?`Đã nối ${n} đèn`:"Chưa kết nối";}
 const bid=bt=>bt.id||"name:"+(bt.name||"");
 const devKey=d=>d.bt?.id?"id:"+d.bt.id:"name:"+d.name; // khoá theo mã thiết bị: 2 bộ trùng tên không bị lẫn vai trò
 function saveDevPrefs(){const m=store.get("devprefs2",{});devices.forEach(d=>{if(!d.virtual)m[devKey(d)]={side:d.side,profile:d.profile,manual:!!d.manual,split:d.split,hlKey:d.hlKey,dimMode:d.dimMode||null,hlWakeEach:!!d.hlWakeEach,fxs:d.fxs||null,px:d.px||null};});store.set("devprefs2",m);}
@@ -1375,6 +1380,7 @@ function applyDevPrefs(d){const m=store.get("devprefs2",{})[devKey(d)];if(m){d.s
     if(isLike(d)&&d.side==="HLL"){d.side="HL";d.hlKey=null;setTimeout(()=>toast(d.name+" là bộ motor bi cầu, đã chuyển về vai trò Motor bi cầu"),1200);}
     if(isLike(d)&&d.hlKey&&!hlOrder(d).includes(d.hlKey))d.hlKey=null;
     if(isLike(d)&&["like","likeResp","likeOn","likeAuth","likeAll"].includes(d.hlKey))d.hlKey="likeMotor";
+    if(isLike(d)&&d.hlKey==="likeMotor"&&!store.get("motorV2",false)){d.hlKey="likeDrag";store.set("motorV2",true);setTimeout(saveDevPrefs,0);}
     if(isLike(d))d.hlWakeEach=false;
     d.fxs=m.fxs||null;d.px=m.px&&m.px.n>0?m.px:null;
     if(m.manual&&P[m.profile]){d.profile=m.profile;d.manual=true;}}
